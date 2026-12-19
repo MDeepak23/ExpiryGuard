@@ -18,6 +18,7 @@ flowchart TD
   I --> K["FEFO demand allocation"]
   J --> K
   K --> E
+  K --> C
   G --> L["Expiry alerts"]
   L --> C
   L --> E
@@ -25,7 +26,7 @@ flowchart TD
 
 ## API contract
 
-The server listens on 127.0.0.1 port 3030. Send JSON, then the login token as a Bearer header. Sessions last up to eight hours and are revoked on logout or server restart. The credentials are hashed with separate salts and scrypt at startup. Routes check roles on the server.
+The server listens on 127.0.0.1 port 3030. Send JSON, then the login token as a Bearer header. Sessions last up to eight hours. Logout revokes the token. Demo sessions expire at server restart. For the MongoDB store, the server checks the digest of an opaque token in expiryguard_sessions for each call. It verifies the expiry time independently of TTL cleanup. Back preserves the session. Android can encrypt the token and address using a key held by the Android Keystore. The web dashboard uses sessionStorage for the current tab. The credentials are hashed with separate salts and scrypt at startup. Routes check roles on the server.
 
 | Method and route | Input or output | Access |
 | --- | --- | --- |
@@ -37,6 +38,8 @@ The server listens on 127.0.0.1 port 3030. Send JSON, then the login token as a 
 | POST /api/quote | sku, quantity and optional batchId to allocation lines and confirmation hash | Both |
 | POST /api/actions/receive | sku, lot, expiry, quantity, cost, price, verified, optional orderId. New SKU also needs name and unit | Both |
 | POST /api/actions/sale | Same quote inputs and confirmation hash | Both |
+| POST /api/cart/quote | 1 to 50 distinct batch lines with sku, batchId, lot, expiry and quantity. Returns the total, per-line quotes and one confirmation | Both |
+| POST /api/actions/cart | Same items, confirmation and requestId. All lines commit together. Sales share receiptId | Both |
 | POST /api/actions/price | batchId and percent | Manager |
 | POST /api/actions/waste | batchId, quantity, reason | Manager |
 | POST /api/actions/order | sku, quantity, due | Manager |
@@ -57,6 +60,6 @@ A write reads the current revision, validates the action and replaces the docume
 - The API accepts pieces or kilograms. Stock is stored in whole pieces or grams. Prices are paise per piece or kg. The API rounds a fractional line to the nearest paise. An employee may select the actual physical lot, or use first-expired, first-out (FEFO) and confirm the allocation. Earlier expiries come first. Lot code breaks ties.
 - The expiry day begins at midnight in Asia/Kolkata. It is blocked even if a tab has a stale quote. No batch can be received without a valid future date and explicit verification. Unknown dates require supplier confirmation. OCR ignores manufacturing dates and leaves ambiguous dates blank.
 - The API checks date alerts each minute and on read. The browser refreshes every minute. Staff can refresh the Android alerts. Expired stock remains visible until a manager records disposal. Expiring stock is eligible for review within seven days.
-- The forecast starts from completed days. Today's sales reduce today's remaining demand. Each projected sale is assigned once to the earliest eligible batch. The balance at each expiry is the projected surplus. No forecast means an unknown risk, never an invented zero. Expiries outside 90 days have no risk estimate.
+- The forecast starts from completed days. Today's sales reduce today's remaining demand. Each projected sale is assigned once to the earliest eligible batch. The balance at each expiry is the projected surplus. No forecast means an unknown risk, never an invented zero. Beyond day 90, the remaining live batches use the mean of the last seven observed days if the forecast is eligible. The UI flags this as a long-range estimate. A fresh SKU immediately gets a daily target. Take the maximum of cumulative pieces (or grams) divided by selling days at each deadline so far, rounded up. A manual scenario in either UI uses a constant user-supplied rate. It never writes sales or stock.
 - Usable pending stock arrives on its due day. Its date is unverified, so the planning model assumes it outlasts existing stock. Past-due deliveries are excluded until received. Report the shortage before delivery separately. The suggested order is unmet demand for the seven days starting at delivery. A new SKU defaults to a two-day delivery lead time.
 - A lot with positive surplus qualifies for a suggested 5% markdown at five to seven days, 10% at three to four days, 15% at two days and 20% at one day. The original price is the base, so discounts do not compound. The manager can choose zero to restore it. The API rejects prices below cost. There is no assumed demand increase from discounting.

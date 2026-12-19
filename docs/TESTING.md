@@ -1,4 +1,6 @@
-# Verification record
+# Verification record for the original release
+
+For version 2, see [the new test record](../results/v2-verification.txt) and [the upgrade steps](../UPDATE.md). The historical table and original results below describe the earlier build.
 
 Automated runs were performed in a Linux workspace on 19 December 2026, India time. Test data is synthetic. The external forecast experiment is documented separately. Each pass applies to the recorded version and conditions.
 

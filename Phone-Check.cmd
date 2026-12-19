@@ -18,24 +18,24 @@ if errorlevel 1 (
  echo Connect one physical phone with USB debugging enabled and authorize only this laptop.
  goto fail
 )
-adb -d shell pm path com.expiryguard.expiry_guard | findstr "package:" >nul
+adb -d shell pm path com.expiryguard.store | findstr "package:" >nul
 if errorlevel 1 (
- if not exist "ExpiryGuard-Android.apk" (
-   echo Place ExpiryGuard-Android.apk here before running this check.
+ if not exist "ExpiryGuard-2.apk" (
+   echo Place ExpiryGuard-2.apk here before running this check.
    goto fail
  )
  echo Installing the local test APK on the connected phone.
- adb -d install "ExpiryGuard-Android.apk"
+ adb -d install "ExpiryGuard-2.apk"
  if errorlevel 1 goto fail
 ) else (
  echo The app is already installed. Its current version is preserved.
 )
 adb -d reverse tcp:3030 tcp:3030
 if errorlevel 1 goto fail
-adb -d shell am start -W -n com.expiryguard.expiry_guard/.MainActivity
+adb -d shell am start -W -n com.expiryguard.store/com.expiryguard.expiry_guard.MainActivity
 if errorlevel 1 goto cleanup
 echo USB forwarding is active. Check the sign-in screen.
-echo Demo server http://127.0.0.1:3030
+echo Change the address to the demo server http://127.0.0.1:3030
 echo Username staff    Password Demo-Staff-11
 echo Follow docs\DEVICE-TEST.md for camera and sale checks.
 echo When finished, press a key here to remove forwarding.

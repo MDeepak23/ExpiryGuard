@@ -5,6 +5,7 @@ import { apply, check, Problem } from './rules.js';
 export async function storage({ uri, file, initial, dbName = 'expiryguard', storeId = 'store' }) {
   let client,
     collection,
+    sessions,
     copy = initial;
   if (uri) {
     const { default: mongoose } = await import('mongoose');
@@ -16,6 +17,10 @@ export async function storage({ uri, file, initial, dbName = 'expiryguard', stor
         { collection: 'stores', strict: false, versionKey: false, autoIndex: false }
       );
       collection = client.model('Store', schema);
+      if (storeId === 'store') {
+        sessions = client.db.collection('expiryguard_sessions');
+        await sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+      }
       await collection.updateOne({ _id: storeId }, { $setOnInsert: initial }, { upsert: true });
     } catch (error) {
       await client.close();
@@ -57,6 +62,7 @@ export async function storage({ uri, file, initial, dbName = 'expiryguard', stor
   return {
     read,
     act,
+    sessions,
     mode: collection ? 'MongoDB' : file ? 'File' : 'Memory',
     close: async () => client?.close(),
   };

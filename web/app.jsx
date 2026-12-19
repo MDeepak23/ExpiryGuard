@@ -221,7 +221,7 @@ function App() {
           <div>
             <b>{user.name}</b>
             <small>
-              {s.mode} · {s.demo ? 'Demo' : 'Local'}
+              {s.mode} · {s.demo ? 'Demo' : 'Store'}
             </small>
           </div>
           <button aria-label="Sign out" title="Sign out" onClick={logout}>

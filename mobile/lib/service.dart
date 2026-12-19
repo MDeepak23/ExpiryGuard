@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
@@ -8,8 +9,28 @@ String requestId() {
   return base64UrlEncode(List.generate(18, (_) => rand.nextInt(256)));
 }
 
-String qty(num n, Json p) => p['unit'] == 'kg' ? '${n / 1000} kg' : '$n pc';
+String unitsLabel(num n, String unit) {
+  final raw = unit == 'kg'
+      ? (n / 1000).toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '')
+      : n.round().toString();
+  final parts = raw.split('.');
+  final value = parts.first.replaceAllMapped(
+    RegExp(r'(\d)(?=(\d{3})+$)'),
+    (m) => '${m[1]},',
+  );
+  return '$value${parts.length == 2 ? '.${parts[1]}' : ''} $unit';
+}
+
+String qty(num n, Json p) => unitsLabel(n, p['unit']);
 String money(num n) => '₹${(n / 100).toStringAsFixed(2)}';
+
+class StoreError implements Exception {
+  const StoreError(this.message, [this.status]);
+  final String message;
+  final int? status;
+  @override
+  String toString() => message;
+}
 
 class StoreApi {
   StoreApi(String address, {http.Client? client})
@@ -33,8 +54,8 @@ class StoreApi {
 
   Future<Json> call(String path, [Json? data]) async {
     if (!valid) {
-      throw const FormatException(
-        'Use the USB address or an HTTPS server URL.',
+      throw const StoreError(
+        'Enter a valid HTTPS server URL or the USB address.',
       );
     }
     final uri = Uri.parse('$base/api/$path');
@@ -42,16 +63,40 @@ class StoreApi {
       'Content-Type': 'application/json',
       if (token != null) 'Authorization': 'Bearer $token',
     };
-    final response =
-        await (data == null
-                ? client.get(uri, headers: headers)
-                : client.post(uri, headers: headers, body: jsonEncode(data)))
-            .timeout(const Duration(seconds: 15));
-    final body = jsonDecode(utf8.decode(response.bodyBytes)) as Json;
-    if (response.statusCode >= 400) {
-      throw Exception(body['error'] ?? 'Request failed');
+    try {
+      final response =
+          await (data == null
+                  ? client.get(uri, headers: headers)
+                  : client.post(uri, headers: headers, body: jsonEncode(data)))
+              .timeout(const Duration(seconds: 80));
+      if (response.statusCode == 401 && path != 'login') {
+        throw const StoreError(
+          'Your session ended. Please sign in again.',
+          401,
+        );
+      }
+      final parsed = jsonDecode(utf8.decode(response.bodyBytes));
+      if (parsed is! Json) throw const FormatException();
+      if (response.statusCode >= 400) {
+        throw StoreError(
+          parsed['error'] ?? 'Could not complete the request.',
+          response.statusCode,
+        );
+      }
+      return parsed;
+    } on TimeoutException {
+      throw const StoreError(
+        'The server is still waking up. Check your connection and retry.',
+      );
+    } on http.ClientException {
+      throw const StoreError(
+        'Connection interrupted. Check your network and retry.',
+      );
+    } on FormatException {
+      throw const StoreError(
+        'The server is unavailable. Check the URL or retry in a minute.',
+      );
     }
-    return body;
   }
 
   Future<void> login(String user, String pass) async {
@@ -62,7 +107,7 @@ class StoreApi {
 
   Future<void> logout() async {
     try {
-      await call('logout', {});
+      await call('logout', {}).timeout(const Duration(seconds: 5));
     } finally {
       token = null;
       client.close();

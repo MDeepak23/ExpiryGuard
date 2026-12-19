@@ -1,3 +1,4 @@
+import { allocation } from './pace.js';
 import { shift, amount, byExpiry, days, discounted, hash, live, scale } from './rules.js';
 // Reconstruct completed daily records, including zero sales and stockout flags.
 export function history(s, p, today) {
@@ -90,9 +91,20 @@ export function project(s, p, today, f) {
     if (i < p.lead) before += need;
     else if (i < p.lead + 7) reorder += need;
   }
+  // The model has a 90-day limit. Extend only the unsold stock beyond
+  // that window using the recent daily mean, never a second 90-day allocation.
+  const tail =
+    values.length === 90 && f.recentRate != null
+      ? allocation(
+          stock.map((b) => ({ qty: b.qty, days: days(today, b.expiry) - 90 })),
+          f.recentRate
+        )
+      : null;
+  const targets = allocation(lots.map((b) => ({ qty: b.qty, days: days(today, b.expiry) })));
   const batches = lots.map((b, i) => {
     const left = days(today, b.expiry),
-      risk = left <= values.length ? stock[i].qty : null;
+      extended = left > 90 && tail != null,
+      risk = left <= values.length ? stock[i].qty : extended ? (tail[i].remaining ?? 0) : null;
     const offered = risk > 0 && left <= 7 ? (left <= 1 ? 20 : left <= 2 ? 15 : left <= 4 ? 10 : 5) : 0;
     let suggestion = 0,
       blocked = false;
@@ -106,6 +118,9 @@ export function project(s, p, today, f) {
     return {
       id: b.id,
       risk,
+      extended,
+      days: left,
+      target: targets[i].target,
       projectedCost: risk === null ? null : amount(p, risk, b.cost),
       suggestion,
       blocked,
@@ -168,7 +183,16 @@ export function planner(url) {
         );
       const f = failed ? baseline(rows, horizon, true) : await predict(rows, horizon);
       if (f.offline) failed = true;
-      results.push(project(s, p, today, { ...f, observed: rows.filter((r) => !r.censored).length }));
+      const valid = rows.filter((r) => !r.censored);
+      const recent = valid.slice(-7);
+      results.push(
+        project(s, p, today, {
+          ...f,
+          observed: valid.length,
+          stockouts14: rows.slice(-14).filter((r) => r.censored).length,
+          recentRate: recent.length ? recent.reduce((n, r) => n + r.qty, 0) / recent.length : null,
+        })
+      );
     }
     return { today, rev: s.rev, results, engine: failed ? 'fallback' : url ? 'service' : 'local' };
   };

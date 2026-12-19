@@ -1123,3 +1123,122 @@ input:read-only:not([type='checkbox'], [type='date']) {
     font-size: 24px;
   }
 }
+.bars > div[role='button'] {
+  cursor: pointer;
+}
+.bars > div[aria-pressed='true'] > div {
+  background: var(--green);
+}
+.bars > div[role='button']:focus-visible {
+  outline: 2px solid var(--green);
+}
+.revenue,
+.historyBox,
+.whatif,
+.deadline {
+  font-size: 14px;
+}
+.revenue details {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.revenue summary {
+  color: var(--green);
+  font-weight: 700;
+  cursor: pointer;
+}
+.revenue .row {
+  padding: 10px 0;
+  border-bottom: 1px solid #dde8e1;
+  flex-wrap: wrap;
+}
+.revenue small,
+.historyBox small,
+.whatif small,
+.deadline small {
+  display: block;
+  line-height: 1.55;
+  margin-top: 4px;
+}
+.historyBox {
+  margin: 20px 0;
+}
+.historyBox progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #206b53;
+  margin: 10px 0 6px;
+}
+.whatif {
+  margin: 20px 0;
+  padding: 18px;
+  background: #eff7ed;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.whatif > div {
+  flex: 1 1 220px;
+}
+.whatif label {
+  flex: 0 1 165px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.whatif input {
+  background: white;
+  min-width: 0;
+  width: 100%;
+}
+.whatif [role='alert'] {
+  color: #9d3821;
+}
+.deadline {
+  padding: 18px 0 12px;
+  border-bottom: 1px solid #dbe6df;
+  overflow-wrap: anywhere;
+}
+.deadline .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.deadlineFigures {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  margin: 14px 0;
+}
+.deadlineFigures > div {
+  padding: 12px;
+  background: #f5f7f5;
+  border-radius: 12px;
+}
+.deadlineFigures small:first-child {
+  margin: 0 0 4px;
+}
+.deadlineFigures .whatnumber {
+  background: #e0f4d1;
+  color: #174f34;
+}
+@media (max-width: 550px) {
+  .whatif label {
+    flex: 1 1 150px;
+  }
+  .whatif {
+    padding: 15px;
+    gap: 12px;
+  }
+  .deadlineFigures {
+    gap: 6px;
+  }
+  .deadlineFigures > div {
+    padding: 10px;
+  }
+  .historyBox .row {
+    flex-wrap: wrap;
+  }
+}
