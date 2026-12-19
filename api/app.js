@@ -1,13 +1,26 @@
 import express from 'express';
-import { scrypt, randomBytes, timingSafeEqual, randomUUID } from 'node:crypto';
+import { scrypt, randomBytes, timingSafeEqual, randomUUID, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import jwt from 'jsonwebtoken';
 import { resolve } from 'node:path';
-import { dateInIndia, check, alerts, quote, empty, Problem, scale, product, shift } from './rules.js';
+import {
+  dateInIndia,
+  check,
+  alerts,
+  quote,
+  quoteCart,
+  empty,
+  Problem,
+  scale,
+  product,
+  shift,
+} from './rules.js';
 import { storage } from './storage.js';
 import { demo } from './demo.js';
 import { planner, history } from './plan.js';
 const derive = promisify(scrypt);
+const sessionKey = (token) => createHash('sha256').update(token).digest('hex');
+const sessionMs = 8 * 60 * 60 * 1000;
 const csvLine = (cells) =>
   cells
     .map((v) => {
@@ -172,29 +185,49 @@ export async function createApp(opts = {}) {
     const match = timingSafeEqual(await derive(password, user.salt, 64), user.digest);
     check(known && match, 'Check username and password.', 401);
     limits.delete(id);
-    const jti = randomUUID(),
-      role = user.role;
-    const token = jwt.sign({ name, role, jti }, secret, {
-      algorithm: 'HS256',
-      expiresIn: '8h',
-      issuer: 'expiryguard',
-    });
-    sessions.set(jti, now + 28800000);
-    res.json({ token, name, role });
-  });
-  app.use('/api', (req, res, next) => {
-    try {
-      const h = req.get('authorization') || '';
-      if (!h.startsWith('Bearer ')) throw Error();
-      req.user = jwt.verify(h.slice(7), secret, { algorithms: ['HS256'], issuer: 'expiryguard' });
-      if (!sessions.has(req.user.jti)) throw Error();
-      next();
-    } catch {
-      res.status(401).json({ error: 'Please sign in again.' });
+    const role = user.role,
+      expiresAt = new Date(Date.now() + sessionMs);
+    let token;
+    if (db.sessions) {
+      // Production tokens survive a sleeping Render instance. Store only their digests.
+      token = randomBytes(32).toString('base64url');
+      await db.sessions.insertOne({ _id: sessionKey(token), name, expiresAt });
+    } else {
+      const jti = randomUUID();
+      token = jwt.sign({ name, role, jti }, secret, {
+        algorithm: 'HS256',
+        expiresIn: '8h',
+        issuer: 'expiryguard',
+      });
+      sessions.set(jti, expiresAt.getTime());
     }
+    res.json({ token, name, role, expiresAt });
   });
-  app.post('/api/logout', (req, res) => {
-    sessions.delete(req.user.jti);
+  app.use('/api', async (req, res, next) => {
+    const h = req.get('authorization') || '';
+    const denied = () => res.status(401).json({ error: 'Please sign in again.' });
+    if (!h.startsWith('Bearer ')) return denied();
+    const token = h.slice(7);
+    if (db.sessions) {
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return denied();
+      const key = sessionKey(token);
+      // TTL cleanup is asynchronous. Always enforce the deadline here.
+      const user = await db.sessions.findOne({ _id: key, expiresAt: { $gt: new Date() } });
+      if (!user || !Object.hasOwn(users, user.name)) return denied();
+      req.user = { name: user.name, role: users[user.name].role, jti: key };
+    } else {
+      try {
+        req.user = jwt.verify(token, secret, { algorithms: ['HS256'], issuer: 'expiryguard' });
+        if (!sessions.has(req.user.jti)) return denied();
+      } catch {
+        return denied();
+      }
+    }
+    next();
+  });
+  app.post('/api/logout', async (req, res) => {
+    if (db.sessions) await db.sessions.deleteOne({ _id: req.user.jti });
+    else sessions.delete(req.user.jti);
     res.json({ ok: true });
   });
   app.get('/api/store', async (req, res) => {
@@ -224,9 +257,13 @@ export async function createApp(opts = {}) {
       alerts: currentAlerts(s),
       demo: isDemo,
       mode: db.mode,
+      supportsCart: true,
     });
   });
   app.get('/api/plan', async (req, res) => res.json(await predict(await db.read(), today())));
+  app.post('/api/cart/quote', async (req, res) => {
+    res.json(quoteCart(await db.read(), req.body?.items, today()));
+  });
   app.post('/api/quote', async (req, res) => res.json(quote(await db.read(), req.body || {}, today())));
   app.post('/api/actions/:kind', async (req, res) => {
     const r = await db.act(req.params.kind, req.body || {}, req.user, today);

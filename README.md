@@ -1,8 +1,10 @@
-# ExpiryGuard
+# ExpiryGuard 2
 
-A single-store inventory prototype for packaged products and loose stock. A Flutter employee app and a React dashboard share one Express API. The full configuration uses MongoDB and a Flask forecasting service. The ZIP also contains a self-contained server bundle, built React assets and an ARM64 Android test APK.
+Start with [UPDATE.md](UPDATE.md) to update an existing Render, Vercel and MongoDB Atlas deployment. For a new deployment, see [docs/CLOUD.md](docs/CLOUD.md). The Android installer is a separate download called ExpiryGuard-2.apk. See [mobile/README.md](mobile/README.md) to rebuild it.
 
-For a four-page walkthrough open **ExpiryGuard-Guide.pdf**. Page 3 is a scannable sample. The included ARM64 APK was built and signature-checked. On a separate x86_64 build the Android emulator completed sign-in, imported the sample image with ML Kit and checked out 0.50 kg for ₹25. Both the Android app and React dashboard then showed 0.75 kg. Physical camera, USB and Windows checks remain pending.
+This single-store prototype shares an Express and Mongoose API between Flutter and React. It tracks packaged and loose goods by batch. Version 2 adds a camera-assisted cart, exact batch checks, optional Android sign-in restoration, daily sales targets, editable scenarios and estimates beyond 90 days. The local demo includes synthetic records and prebuilt browser files.
+
+Read the [version 2 verification record](results/v2-verification.txt) for current test results. ExpiryGuard-Guide.pdf and other earlier test files are historical. The sample label is still usable.
 
 ## Run the demo on Windows
 
@@ -37,7 +39,7 @@ $env:ML_URL = "http://127.0.0.1:5055"
 npm start
 ```
 
-For a clean, non-demo store in the same database, stop Express and set `DEMO` to `0`. Set `MANAGER_PASSWORD` and `STAFF_PASSWORD` as different environment values of 10 to 128 characters before restarting it. Use usernames **manager** and **staff**. A new product can be created from Receive stock. No passwords are written to the project. Every server restart ends existing sessions. Both services bind only to loopback. Do not expose the demo to the internet.
+For a clean, non-demo store in the same database, stop Express and set `DEMO` to `0`. Set `MANAGER_PASSWORD` and `STAFF_PASSWORD` as different environment values of 10 to 128 characters before restarting it. Use usernames **manager** and **staff**. A new product can be created from Receive stock. No passwords are written to the project. The MongoDB store preserves valid sessions for up to eight hours. The demo ends sessions at restart. Both services bind only to loopback. Do not expose the demo to the internet.
 
 ## Code and evidence
 

@@ -4,7 +4,9 @@ import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart
 import 'label.dart';
 
 class ScanResult {
-  ScanResult(this.code, this.text) : fields = LabelReading.parse(text);
+  ScanResult(this.code, this.text, {this.ambiguous = false})
+    : fields = LabelReading.parse(text);
+  final bool ambiguous;
   final String? code;
   final String text;
   final LabelReading fields;
@@ -29,7 +31,11 @@ Future<ScanResult?> scan(ImageSource source) async {
         .whereType<String>()
         .where((s) => RegExp(r'^[A-Za-z0-9][A-Za-z0-9./_-]{0,39}$').hasMatch(s))
         .toSet();
-    return ScanResult(codes.length == 1 ? codes.first : null, reading.text);
+    return ScanResult(
+      codes.length == 1 ? codes.first : null,
+      reading.text,
+      ambiguous: codes.length > 1,
+    );
   } finally {
     await Future.wait([text.close(), barcode.close()]);
   }

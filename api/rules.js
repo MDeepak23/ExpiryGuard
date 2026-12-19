@@ -57,12 +57,26 @@ function batch(s, id) {
 }
 export function product(s, sku) {
   const p = s.products.find((p) => p.sku === code(sku));
-  check(p, 'Product not found.', 404);
+  check(p, 'This product is not registered in this store.', 404);
   return p;
 }
 export function quote(s, x, today) {
   const p = product(s, x.sku),
     qty = units(p, x.quantity);
+  // Older web checkouts send an empty ID for the explicit automatic option.
+  if (x.lot != null || x.expiry != null) check(x.batchId, 'Choose the printed lot for this sale.', 409);
+  if (x.batchId != null && x.batchId !== '') {
+    const b = s.batches.find((b) => b.id === x.batchId && b.sku === p.sku);
+    check(b, 'This batch is not registered for this product in your store.', 404);
+    check(b.expiry > today, 'Expired lot. Choose an unexpired batch.', 409);
+    check(b.qty > 0, 'This batch is sold out.', 409);
+    check(x.lot == null || code(x.lot) === b.lot, 'The printed lot does not match this batch.', 409);
+    check(
+      x.expiry == null || x.expiry === b.expiry,
+      'The printed expiry does not match this batch.',
+      409
+    );
+  }
   const lots = s.batches
     .filter((b) => b.sku === p.sku && live(b, today) && (!x.batchId || b.id === x.batchId))
     .sort(byExpiry);
@@ -83,6 +97,28 @@ export function quote(s, x, today) {
   check(total > 0, 'Total is below one paise.');
   return { sku: p.sku, qty, lines, total, cost, confirmation: hash([today, p.sku, lines]) };
 }
+// Each physical lot can occur once. Review is read-only. Confirmation
+// re-quotes every item before making a single optimistic MongoDB commit.
+export function quoteCart(s, items, today) {
+  check(
+    Array.isArray(items) && items.length > 0 && items.length <= 50,
+    'Add 1 to 50 different batches.'
+  );
+  const seen = new Set();
+  const sales = items.map((item) => {
+    check(
+      item && typeof item.batchId === 'string' && item.batchId.length && item.lot,
+      'Choose the printed lot for each item.'
+    );
+    check(!seen.has(item.batchId), 'Combine quantities for the same batch.');
+    seen.add(item.batchId);
+    return quote(s, item, today);
+  });
+  const total = sales.reduce((n, q) => n + q.total, 0);
+  check(Number.isSafeInteger(total), 'Sale total too large.');
+  return { sales, total, confirmation: hash([today, sales.map((q) => q.confirmation)]) };
+}
+
 export function discounted(b, percent) {
   check([0, 5, 10, 15, 20].includes(percent), 'Choose a permitted percentage.');
   const r = Math.round((b.list * (100 - percent)) / 100);
@@ -92,9 +128,13 @@ export function discounted(b, percent) {
 export function apply(s, kind, x, user, today) {
   const id = x.requestId;
   check(typeof id === 'string' && /^[a-zA-Z0-9_-]{8,96}$/.test(id), 'A unique request ID is required.');
-  check(['receive', 'sale', 'waste', 'price', 'order', 'cancel'].includes(kind), 'Unknown action.', 404);
   check(
-    ['receive', 'sale'].includes(kind) || user.role === 'manager',
+    ['receive', 'sale', 'cart', 'waste', 'price', 'order', 'cancel'].includes(kind),
+    'Unknown action.',
+    404
+  );
+  check(
+    ['receive', 'sale', 'cart'].includes(kind) || user.role === 'manager',
     'Manager approval required.',
     403
   );
@@ -105,6 +145,26 @@ export function apply(s, kind, x, user, today) {
     return { event: previous, replayed: true };
   }
   const e = { id, kind, fingerprint, actor: user.name, day: today, at: new Date().toISOString() };
+  if (kind === 'cart') {
+    const q = quoteCart(s, x.items, today);
+    check(q.confirmation === x.confirmation, 'Prices or stock changed. Review the cart again.', 409);
+    for (const sale of q.sales) {
+      for (const l of sale.lines) batch(s, l.id).qty -= l.qty;
+    }
+    // Keep one ordinary sale per line so analytics, exports and previous apps
+    // automatically see the same quantities. Only the first owns the retry ID.
+    const events = q.sales.map((sale, i) => ({
+      ...e,
+      kind: 'sale',
+      id: i ? randomUUID() : id,
+      receiptId: id,
+      ...sale,
+      soldOut: !s.batches.some((b) => b.sku === sale.sku && live(b, today)),
+    }));
+    s.events.push(...events);
+    s.rev++;
+    return { event: events[0], replayed: false };
+  }
   if (kind === 'receive') {
     check(x.verified === true, 'Check the physical label and confirm the details.');
     const sku = code(x.sku),

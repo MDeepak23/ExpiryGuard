@@ -301,12 +301,14 @@ function Batch({ b, s, run, busy, open }) {
                 <b>{qty(b.risk, b.p)} projected surplus</b>
                 <small>
                   Demand allocated to this lot is {qty(b.qty - b.risk, b.p)} over {b.days} selling days.{' '}
-                  {b.p.plan.forecast.model}.
+                  {b.p.plan.forecast.model}.{' '}
+                  {b.extended && 'Days after day 90 use the latest seven observed days as an estimate.'}
                 </small>
               </>
             ) : (
               <span>
-                {b.p.plan?.forecast.reason || 'No prediction available within the 90-day window.'}
+                {b.p.plan?.forecast.reason ||
+                  'Open Forecasts to see the daily target or try a sales rate.'}
               </span>
             )}
           </div>
