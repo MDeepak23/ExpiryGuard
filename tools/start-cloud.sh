@@ -37,3 +37,44 @@ async function reportReadiness(child) {
       }
     } catch {
       // Flask can still be importing scikit-learn when the first checks run.
+    }
+    if (worker !== child) return;
+    if (!warned && Date.now() - started >= 10000) {
+      console.warn('Forecast service still starting. Inventory is available.');
+      warned = true;
+    }
+    await sleep(warned ? 3000 : 1000, undefined, { ref: false });
+  }
+}
+
+function startForecast() {
+  if (!server.listening) return;
+  console.log('Starting forecast service.');
+  const child = spawn('python', ['-u', 'ml/app.py'], {
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  worker = child;
+  child.on('error', error => console.error('Forecast process error', error.message));
+  child.once('close', (code, signal) => {
+    if (worker !== child) return;
+    worker = undefined;
+    if (!server.listening) return;
+    console.warn('Forecast service exited', signal || code, 'retry in', backoff / 1000, 'seconds.');
+    restartTimer = setTimeout(startForecast, backoff);
+    backoff = Math.min(backoff * 2, 60000);
+  });
+  void reportReadiness(child);
+}
+
+function stopForecast() {
+  clearTimeout(restartTimer);
+  const child = worker;
+  worker = undefined;
+  if (child) child.kill('SIGTERM');
+}
+
+process.once('SIGINT', stopForecast);
+process.once('SIGTERM', stopForecast);
+server.once('close', stopForecast);
+startForecast();
+JS
