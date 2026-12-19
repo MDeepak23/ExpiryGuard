@@ -1,0 +1,33 @@
+▶ HTTP integration · MongoDB
+  ✔ Unauthenticated or incorrect login fails (47.240173ms)
+  ✔ Staff receipt appears once in manager inventory (36.566344ms)
+  ✔ Manager-only pricing, ordering, disposal and export (33.080612ms)
+  ✔ Only one of eight concurrent last-stock purchases succeeds (35.709988ms)
+  ✔ Order cancellation and CSV formula neutralization (10.188413ms)
+  ✔ Logout invalidates session (2.58186ms)
+✔ HTTP integration · MongoDB (644.066436ms)
+✔ File demo survives restart (289.792561ms)
+✔ Flask to Express forecasting (996.460783ms)
+✔ 100 packets, 5 days, 12 per day (15.841283ms)
+✔ ₹39 minus 5% falls below ₹38 cost (0.806463ms)
+✔ First blocked day starts at Indian midnight (18.516904ms)
+✔ Date parsing rejects impossible or unverified dates (0.59658ms)
+✔ FEFO crosses two lots and respects a chosen lot (1.541639ms)
+✔ A physical lot cannot borrow units from another lot (0.392475ms)
+✔ Fractional kg stored in grams and charged in paise (0.671802ms)
+✔ Request replay is idempotent and collisions are rejected (0.591562ms)
+✔ Price changes require manager and invalidate old quotes (0.561948ms)
+✔ Disposal is separate from sales and cannot exceed stock (0.823247ms)
+✔ Open order covers shortages and can only be received once (2.275594ms)
+✔ No double counting of demand between lots or after a sale (0.424352ms)
+✔ New or censored products get date-only alerts (0.731832ms)
+✔ Stockout flag is retained on zero stock days (0.360938ms)
+✔ ML outage switches to local moving average (19.67465ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2237.797954

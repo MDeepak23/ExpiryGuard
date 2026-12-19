@@ -1,0 +1,11 @@
+PASS Manager sign-in and stock overview
+PASS Demand allocated once across milk batches
+PASS Below-cost markdown rejected and expired lot written off
+PASS Loose stock, manager markdown, quote confirmation and sale
+PASS Plan and receive new order
+PASS FEFO checkout spanning two verified lots
+PASS Three CSV downloads
+PASS 390×844 browser layout, navigation and staff restrictions
+PASS Dart client: 1.25 kg received, 0.50 kg sold, retry deduplicated, 750 g left.
+PASS Refresh shows Dart client lot in React
+PASS No uncaught page exceptions

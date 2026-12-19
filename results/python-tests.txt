@@ -1,0 +1,16 @@
+test_constant_uses_baseline (test_model.ModelTests.test_constant_uses_baseline) ... ok
+test_http_forecast (test_model.ModelTests.test_http_forecast) ... ok
+test_invalid_payloads (test_model.ModelTests.test_invalid_payloads) ... ok
+test_no_history (test_model.ModelTests.test_no_history) ... ok
+test_stockout_omitted (test_model.ModelTests.test_stockout_omitted) ... ok
+test_uses_past_only (test_model.ModelTests.test_uses_past_only) ... ok
+test_weekly_pattern (test_model.ModelTests.test_weekly_pattern) ... ok
+test_zero_denominator (test_model.ModelTests.test_zero_denominator) ... ok
+test_expired_lot_skipped (test_model.PolicyTests.test_expired_lot_skipped) ... ok
+test_paired_demand_and_conservation (test_model.PolicyTests.test_paired_demand_and_conservation) ... ok
+test_projection_honors_expiry (test_model.PolicyTests.test_projection_honors_expiry) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.635s
+
+OK

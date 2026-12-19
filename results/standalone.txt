@@ -1,0 +1,3 @@
+ExpiryGuard · File · http://127.0.0.1:38115
+Isolated sample check. PASS  EGDEMO01 / EG271   1.25 kg in, 0.50 kg sold for INR 25, 0.75 kg left.
+PASS · Standalone demo home, login, forecast, checkout, duplicate retry and persisted quantity.

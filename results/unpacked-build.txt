@@ -1,0 +1,3 @@
+PASS  Locked JavaScript dependencies installed in a clean extracted directory
+PASS  Rebuilt React and Node bundles match the included files
+PASS  Full local demo using api/main.js, MongoDB and Flask. 16 batches, 11 alerts, 40 milk packets at risk.

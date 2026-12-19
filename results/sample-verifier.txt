@@ -1,0 +1,5 @@
+PASS  Empty sample is rejected
+PASS  EGDEMO01 / EG271   1.25 kg in, 0.50 kg sold for INR 25, 0.75 kg left.
+Checked local File data. Verify the camera reading separately.
+data/demo.json: OK
+PASS  Stock file unchanged by sample verifier

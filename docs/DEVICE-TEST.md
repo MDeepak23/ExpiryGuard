@@ -1,0 +1,15 @@
+# Windows laptop and Android phone check
+
+These steps are for your physical devices. The included ARM64 APK requires Android API 24 or newer. It uses a development signature and no production signing credentials. Keep the demo local. Do not enter real stock or personal information.
+
+1. Extract the ZIP, install Node.js 22.14+ and run Verify-Windows.cmd. Expect a PASS line. Run Start-Demo.cmd and leave the window open. In the browser choose Continue as manager.
+2. Install [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) on Windows if adb is missing. If needed, copy the extracted platform-tools directory into the project beside Phone-Check.cmd.
+3. Connect one unlocked phone to your trusted laptop by a data cable. Enable USB debugging temporarily and approve only your own laptop. Run Phone-Check.cmd. It installs the included APK if absent, forwards port 3030 and launches the app. Leave the window open. If the device blocks installation, use the normal Android Studio test workflow. Do not disable device protections.
+4. Use the default server address http://127.0.0.1:3030. Enter **staff** and **Demo-Staff-11**. A manager can use **manager** and **Demo-Manager-11** in demo mode. Tap refresh and compare the alerts with the browser.
+5. On the laptop open scan-card.pdf in this folder at full size. On the phone tap Receive and Scan label. Photograph the whole label, including the barcode. Check code EGDEMO01, lot EG271 and expiry 2028-12-31. Record the raw readings before any corrections. If a field is missing, enter it manually. Test Photos with scan-card.png separately if desired.
+6. Use Oat flour, Kilograms, 1.25 kg, cost ₹38/kg and selling price ₹50/kg. Confirm only after checking all fields. Save the batch once. An attempt to save the same SKU and lot a second time must fail.
+7. On the phone open Checkout, choose Oat flour, enter 0.5 kg, review lot EG271 and the total ₹25. Confirm the sale once. In the laptop browser refresh Inventory and search for EG271. Expect 0.75 kg left and one sale in Reports. Run Check-Sale.cmd while the server is still running. It reads the sample receipt, sale, price and balance from the demo API and displays PASS if they match. It cannot tell how the fields were entered, so record the raw scan separately.
+8. In the browser open EG-107A on a new demo and select 5%. The proposed ₹37.05 is below its ₹38 cost and approval is blocked. An expired lot must have no sale button. Sign out when done.
+9. Press a key in Phone-Check.cmd to remove forwarding, disconnect the cable and turn off USB debugging. Stop the local server with Ctrl+C. If interrupted, the cleanup command is `adb -d reverse --remove tcp:3030`.
+
+Record the Windows version, phone model, Android version, date, OCR output, corrected fields, observed stock, any errors and pass/fail. These device-specific results are intentionally unfilled. For a second attempt use a different lot code or rename the demo data directory while the server is stopped. The test date must still be in the future.

@@ -1,0 +1,577 @@
+import { useState } from 'react';
+import {
+  Package,
+  CalendarClock,
+  Ban,
+  TrendingDown,
+  ArrowRight,
+  Search,
+  ChevronRight,
+  Download,
+  Truck,
+  ShoppingBag,
+  ArrowUpRight,
+  Wallet,
+  Trash2,
+  IndianRupee,
+} from 'lucide-react';
+import { Product, Tag, qty, rupees, pretty, shortDate, empty, mult, val } from './shared.jsx';
+const groups = [
+  ['Fresh', 'Over 7 days', '#258667'],
+  ['Soon', '3–7 days', '#f5bb52'],
+  ['Urgent', '1–2 days', '#f3884b'],
+  ['Blocked', 'Expired', '#cc5060'],
+];
+const sum = (xs, f) => xs.reduce((acc, x) => acc + f(x), 0);
+function Metrics({ items }) {
+  return (
+    <section className="metrics">
+      {items.map(([Icon, label, value, caption, theme, click]) => (
+        <button key={label} className={'metric ' + theme} onClick={click} disabled={!click}>
+          <div className="row">
+            <span>{label}</span>
+            <span className="tile">
+              <Icon size={19} />
+            </span>
+          </div>
+          <strong>{value}</strong>
+          <small>{caption}</small>
+        </button>
+      ))}
+    </section>
+  );
+}
+function Ring({ s, go }) {
+  const total = s.lots.length;
+  let start = 0;
+  const arcs = groups.map(([key, name, color]) => {
+    const n = s.lots.filter((b) => b.kind === key).length;
+    const pct = (n * 100) / (total || 1),
+      offset = start;
+    start += pct;
+    return { key, name, n, color, pct, offset };
+  });
+  return (
+    <section className="panel ring">
+      <h2>Expiry breakdown</h2>
+      <div className="dial">
+        <svg viewBox="0 0 120 120" role="img" aria-label="Batches by days to expiry">
+          <circle cx="60" cy="60" r="49" stroke="#eff3ef" />
+          {arcs
+            .filter((a) => a.n > 0)
+            .map((a) => (
+              <circle
+                key={a.key}
+                cx="60"
+                cy="60"
+                r="49"
+                pathLength="100"
+                stroke={a.color}
+                strokeDasharray={Math.max(0, a.pct - (a.pct < 100 ? 0.78 : 0)) + ' 100'}
+                strokeDashoffset={-a.offset}
+              />
+            ))}
+        </svg>
+        <div>
+          <strong>{total}</strong>
+          <small>Batches</small>
+        </div>
+      </div>
+      <div className="legend">
+        {arcs.map((a) => (
+          <button key={a.key} onClick={() => go('Inventory', a.key)}>
+            <i style={{ background: a.color }} />
+            {a.name}
+            <b>{a.n}</b>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+function Quick({ s, go, open }) {
+  const urgent = s.lots.filter((l) => l.days <= 7).slice(0, 5);
+  return (
+    <section className="panel">
+      <div className="row">
+        <h2>Needs attention</h2>
+        <button className="link" onClick={() => go('Alerts')}>
+          All alerts <ArrowRight size={15} />
+        </button>
+      </div>
+      {urgent.length ? (
+        <div className="priority">
+          <div className="colheads">
+            <span>Product / lot</span>
+            <span>On hand</span>
+            <span>Expiry</span>
+            <span />
+          </div>
+          {urgent.map((l) => (
+            <button key={l.id} className="pick" onClick={() => open('batch', { b: l })}>
+              <Product p={l.p} sub={l.lot} />
+              <span>{qty(l.qty, l.p)}</span>
+              <Tag b={l} />
+              <ChevronRight size={16} />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="empty">No blocked lots or batches due within a week.</div>
+      )}
+    </section>
+  );
+}
+function Trend({ s }) {
+  const max = Math.max(100, ...s.trend.map((r) => r.value));
+  return (
+    <section className="panel">
+      <div className="row">
+        <h2>Sales trend</h2>
+        <span className="badge">14 days</span>
+      </div>
+      <div className="bars">
+        {s.trend.map(({ day, value }, i) => (
+          <div key={day} title={pretty(day) + ' · ' + rupees(value)}>
+            <div style={{ height: (value ? (100 * value) / max : 0) + '%' }} />
+            <small>{i % 3 === 0 ? shortDate(day) : ''}</small>
+          </div>
+        ))}
+      </div>
+      <small>
+        {s.demo ? 'Includes simulated history. ' : ''}Peak daily sales{' '}
+        {rupees(Math.max(...s.trend.map((v) => v.value)))}.
+      </small>
+    </section>
+  );
+}
+function Summary({ s, go, open }) {
+  const holds = s.lots.filter((l) => l.days <= 0),
+    risk = s.lots.filter((l) => l.risk > 0);
+  const cost = sum(risk, (b) => b.projectedCost);
+  return (
+    <>
+      <Metrics
+        items={[
+          [
+            Package,
+            'Stock on hand',
+            s.lots.length,
+            s.products.length + ' products · all batches',
+            'mint',
+            () => go('Inventory'),
+          ],
+          [
+            CalendarClock,
+            'Expiring soon',
+            s.alerts.length - holds.length,
+            'Within 7 days',
+            'orange',
+            () => go('Alerts', 'Expiring'),
+          ],
+          [
+            Ban,
+            'Blocked lots',
+            holds.length,
+            'Excluded from checkout',
+            'rose',
+            () => go('Alerts', 'Blocked'),
+          ],
+          [
+            TrendingDown,
+            'Cost at risk',
+            !s.plan ? '…' : s.lots.some((l) => l.risk != null) ? rupees(cost, 0) : '—',
+            s.plan ? risk.length + ' lots with surplus' : 'Calculating forecast',
+            'violet',
+            () => go('Forecasts'),
+          ],
+        ]}
+      />
+      <div className="split">
+        <Quick {...{ s, go, open }} />
+        <Ring {...{ s, go }} />
+      </div>
+      <div className="split">
+        <Trend s={s} />
+        <section className="panel">
+          <div className="row">
+            <h2>Next deliveries</h2>
+            <button className="link" onClick={() => go('Orders')}>
+              Orders <ArrowRight size={15} />
+            </button>
+          </div>
+          {!s.orders.some((o) => o.status === 'open')
+            ? empty
+            : s.orders
+                .filter((o) => o.status === 'open')
+                .sort((a, b) => a.due.localeCompare(b.due))
+                .slice(0, 3)
+                .map((o) => (
+                  <div className="row shipment" key={o.id}>
+                    <Product p={s.product(o.sku)} sub={qty(o.qty, s.product(o.sku))} />
+                    <b>{shortDate(o.due)}</b>
+                  </div>
+                ))}
+        </section>
+      </div>
+    </>
+  );
+}
+function Table({ headers, children }) {
+  return (
+    <div className="table">
+      <table>
+        <thead>
+          <tr>
+            {headers.map((k) => (
+              <th key={k}>{k}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+function Lots({ s, open, alerts, filter, setFilter }) {
+  const [search, setSearch] = useState('');
+  const items = s.lots.filter(
+    (b) =>
+      (!alerts || b.days <= 7) &&
+      (filter === 'All' ||
+        b.kind === filter ||
+        (filter === 'Expiring' && b.days > 0 && b.days <= 7) ||
+        (filter === 'Surplus' && b.risk > 0)) &&
+      [b.p.name, b.lot, b.sku, b.p.category]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase())
+  );
+  return (
+    <section className="panel">
+      <div className="row tools">
+        <div className="search">
+          <Search size={18} />
+          <input
+            aria-label="Find inventory"
+            placeholder="Find a product, SKU or lot"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <select aria-label="Filter stock" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          {[
+            'All',
+            ...(!alerts ? ['Fresh'] : []),
+            'Soon',
+            'Urgent',
+            'Expiring',
+            'Blocked',
+            'Surplus',
+          ].map((k) => (
+            <option key={k} value={k}>
+              {k === 'All'
+                ? 'All batches'
+                : k === 'Expiring'
+                  ? 'Next 7 days'
+                  : k === 'Fresh'
+                    ? 'Over 7 days'
+                    : k === 'Urgent'
+                      ? '1–2 days'
+                      : k === 'Soon'
+                        ? '3–7 days'
+                        : k}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Table headers={['Product / SKU', 'Lot', 'Remaining', 'Expiry', 'Status', 'Rate', 'At risk', '']}>
+        {items.map((l) => (
+          <tr key={l.id} onClick={() => open('batch', { b: l })}>
+            <td>
+              <Product p={l.p} />
+            </td>
+            <td>{l.lot}</td>
+            <td>{qty(l.qty, l.p)}</td>
+            <td>{pretty(l.expiry)}</td>
+            <td>
+              <Tag b={l} />
+            </td>
+            <td>{rupees(l.rate)}</td>
+            <td>{qty(l.risk, l.p)}</td>
+            <td>
+              <button className="link" aria-label={'Review ' + l.lot}>
+                Review <ChevronRight size={15} />
+              </button>
+            </td>
+          </tr>
+        ))}
+      </Table>
+      {!items.length ? (
+        empty
+      ) : (
+        <small className="foot">
+          {items.length} batches · Earliest expiry first. A dash means no estimate.
+        </small>
+      )}
+    </section>
+  );
+}
+function Forecasts({ s, open }) {
+  const [selected, select] = useState(s.products[0]?.sku);
+  const p = s.product(selected) || s.products[0],
+    a = p?.plan,
+    f = a?.forecast;
+  if (!p) return empty;
+  const max = Math.max(1, ...(f?.values || [])),
+    lots = s.lots.filter((l) => l.sku === p.sku && l.days > 0),
+    v = f?.validation;
+  return (
+    <>
+      <section className="panel">
+        <div className="row tools">
+          <h2>Demand outlook</h2>
+          <select aria-label="Forecast product" value={p.sku} onChange={(e) => select(e.target.value)}>
+            {s.products.map((p) => (
+              <option key={p.sku} value={p.sku}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        {!f ? (
+          <p>Calculating demand…</p>
+        ) : (
+          <>
+            <div className="row tools">
+              <b>
+                {f.model} · {f.observed} observed days
+              </b>
+              <span className="badge">Next order · {qty(a.reorder, p)}</span>
+            </div>
+            {f.values.length ? (
+              <>
+                <div className="bars forecast">
+                  {f.values.map((q, i) => (
+                    <div key={i} title={qty(q, p)}>
+                      <div style={{ height: (100 * q) / max + '%' }}>
+                        <em>{val(q, p)}</em>
+                      </div>
+                      <small>{i === 0 ? 'Today' : '+' + i + 'd'}</small>
+                    </div>
+                  ))}
+                </div>
+                <small>
+                  Remaining demand in {p.unit}. Today excludes quantities already sold.{' '}
+                  {a.before > 0 ? 'Possible shortfall before delivery is ' + qty(a.before, p) + '.' : ''}
+                </small>
+              </>
+            ) : (
+              <p>{f.reason}</p>
+            )}
+            {v && (
+              <div className="note">
+                <b>Validation over {v.count} observed days</b>
+                <br />
+                Mean absolute error in {p.unit} · Moving average {(v.average.mae / mult(p)).toFixed(2)} ·
+                Random forest {(v.forest.mae / mult(p)).toFixed(2)}
+                <br />
+                WAPE · Moving average {v.average.wape == null ? '—' : v.average.wape + '%'} · Random
+                forest {v.forest.wape == null ? '—' : v.forest.wape + '%'}
+              </div>
+            )}
+          </>
+        )}
+        <h3>Allocation by expiry</h3>
+        {lots.length
+          ? lots.map((b) => (
+              <div className="row shipment" key={b.id}>
+                <div>
+                  <b>
+                    {b.lot} · {pretty(b.expiry)}
+                  </b>
+                  <small>
+                    {qty(b.qty, p)} on hand · {qty(b.risk == null ? null : b.qty - b.risk, p)} forecast
+                    sales
+                  </small>
+                </div>
+                <div>
+                  <b>{qty(b.risk, p)} at risk</b>
+                  <small>
+                    {b.blocked
+                      ? 'Markdown below cost'
+                      : b.suggestion
+                        ? 'Review ' + b.suggestion + '% markdown'
+                        : 'No new markdown'}
+                  </small>
+                </div>
+                <button className="link" onClick={() => open('batch', { b })}>
+                  Review
+                </button>
+              </div>
+            ))
+          : empty}
+        <small className="foot">
+          Surplus is the stock left at each expiry after assigning demand once, earliest expiry first.
+          Batches beyond 90 days have no estimate.
+        </small>
+      </section>
+      <section className="panel">
+        <h2>Products with projected surplus</h2>
+        {!s.lots.some((l) => l.risk > 0)
+          ? empty
+          : s.lots
+              .filter((l) => l.risk > 0)
+              .map((l) => (
+                <button
+                  className="row shipment jump"
+                  key={l.id}
+                  onClick={() => {
+                    select(l.sku);
+                    scrollTo(0, 0);
+                  }}
+                >
+                  <Product p={l.p} sub={l.lot} />
+                  <b>
+                    {qty(l.risk, l.p)} · {rupees(l.projectedCost)}
+                  </b>
+                  <ArrowUpRight size={16} />
+                </button>
+              ))}
+      </section>
+    </>
+  );
+}
+function Orders({ s, open }) {
+  const outstanding = s.orders.filter((o) => o.status === 'open');
+  return (
+    <>
+      <section className="panel">
+        <div className="row">
+          <h2>Planned deliveries</h2>
+          {s.manager && (
+            <button className="outline" onClick={() => open('order')}>
+              <Truck size={16} /> New order
+            </button>
+          )}
+        </div>
+        {!outstanding.length
+          ? empty
+          : outstanding.map((o) => (
+              <div className="row shipment" key={o.id}>
+                <Product p={s.product(o.sku)} sub={qty(o.qty, s.product(o.sku))} />
+                <span className={o.due < s.today ? 'red' : ''}>
+                  {o.due < s.today ? 'Overdue' : 'Due'} {shortDate(o.due)}
+                </span>
+                <div className="actions">
+                  <button className="link" onClick={() => open('receive', { order: o })}>
+                    Receive
+                  </button>
+                  {s.manager && (
+                    <button className="plain red" onClick={() => open('cancel', { order: o })}>
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+      </section>
+      <section className="panel">
+        <h2>Suggested purchases</h2>
+        <p>
+          Seven days of demand from delivery, after FEFO allocation and incoming orders. Check overdue
+          deliveries separately.
+        </p>
+        <Table headers={['Product', 'Lead time', 'Incoming', 'Before delivery gap', 'Suggested', '']}>
+          {s.products.map((p) => (
+            <tr key={p.sku}>
+              <td>
+                <Product p={p} sub={p.plan?.forecast.model} />
+              </td>
+              <td>{p.lead} days</td>
+              <td>{qty(p.plan?.incoming, p)}</td>
+              <td>{qty(p.plan?.before, p)}</td>
+              <td>
+                <b>{qty(p.plan?.reorder, p)}</b>
+              </td>
+              <td>
+                {s.manager && (
+                  <button className="link" onClick={() => open('order', { product: p })}>
+                    Plan order
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </section>
+    </>
+  );
+}
+function Reports({ s, download }) {
+  const sales = s.events.filter((e) => e.kind === 'sale'),
+    waste = s.events.filter((e) => e.kind === 'waste');
+  const revenue = sum(sales, (e) => e.total),
+    loss = sum(waste, (e) => e.cost),
+    margin = revenue - loss - sum(sales, (e) => e.cost);
+  return (
+    <>
+      <Metrics
+        items={[
+          [Wallet, 'Recorded sales', rupees(revenue), sales.length + ' checkouts', 'mint'],
+          [Trash2, 'Waste at cost', rupees(loss), waste.length + ' write-offs', 'rose'],
+          [IndianRupee, 'Contribution', rupees(margin), 'After goods and waste', 'violet'],
+          [
+            ShoppingBag,
+            'Stockouts',
+            sales.filter((e) => e.soldOut).length,
+            'Sales depleting a SKU',
+            'orange',
+          ],
+        ]}
+      />
+      <Trend s={s} />
+      <section className="panel">
+        <div className="row tools">
+          <h2>Activity log</h2>
+          {s.manager && (
+            <div className="actions">
+              {['inventory', 'sales', 'ledger'].map((k) => (
+                <button key={k} className="outline" onClick={() => download(k)}>
+                  <Download size={15} /> {k} CSV
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <p>
+          Totals reflect recorded transactions only. Stockouts count depletion events, not unobserved
+          demand.
+        </p>
+        {!s.events.length ? (
+          empty
+        ) : (
+          <Table headers={['Date', 'User', 'Action', 'Product', 'Quantity', 'Details']}>
+            {[...s.events].reverse().map((e) => (
+              <tr key={e.id}>
+                <td>{pretty(e.day)}</td>
+                <td>{e.actor}</td>
+                <td style={{ textTransform: 'capitalize' }}>{e.kind}</td>
+                <td>{s.product(e.sku).name}</td>
+                <td>{qty(e.qty, s.product(e.sku))}</td>
+                <td>
+                  {e.kind === 'price'
+                    ? e.percent + '% · ' + rupees(e.rate)
+                    : e.kind === 'sale'
+                      ? e.lines.map((l) => l.lot).join(', ') + ' · ' + rupees(e.total)
+                      : e.reason || e.lot || e.due || '—'}
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </section>
+    </>
+  );
+}
+export const pages = { Overview: Summary, Inventory: Lots, Alerts: Lots, Forecasts, Orders, Reports };

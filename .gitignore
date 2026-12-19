@@ -1,0 +1,10 @@
+node_modules/
+data/
+.venv/
+.env
+__pycache__/
+*.pyc
+test-output/
+*.apk
+*.jks
+*.keystore

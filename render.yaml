@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: expiryguard-api
+    runtime: docker
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: MANAGER_PASSWORD
+        sync: false
+      - key: STAFF_PASSWORD
+        sync: false

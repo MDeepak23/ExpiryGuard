@@ -1,0 +1,32 @@
+ExpiryGuard 1.0.0 | Android emulator test | 19 December 2026
+Target: Android 11 AOSP API 30, 540 x 1080, x86_64, software emulation
+Build: same Flutter source, x86_64 release variant for this test
+Server: demo file store on localhost, adb reverse tcp:3030 tcp:3030
+
+PASS  Install through Android Debug Bridge. Package com.expiryguard.expiry_guard.
+PASS  Application displayed the login form with staff and loopback server defaults.
+PASS  Signed in as staff and retrieved demo stock dated 2026-12-19.
+PASS  Alerts showed 11 lots. Paneer lot EG-106A with 4 pieces was blocked.
+PASS  Natural curd EG-102A showed 7 pieces, one day remaining.
+PASS  Receive > Photos opened the Android image picker.
+
+The scan-card.png test image was copied to the emulator's Pictures folder.
+PASS  Imported the image with Photos and the Android document picker.
+PASS  ML Kit and the label parser filled EGDEMO01, EG271 and 2028-12-31.
+PASS  Staff entered Oat flour, Kilograms, 1.25 kg, cost 38 and price 50.
+PASS  Saved the verified batch through the Flutter receive form.
+PASS  Manager inventory | Oat flour EGDEMO01 | EG271 | 1.25 kg | 31 Dec 2028 | 743 days | ₹50.00
+
+PASS  On Checkout selected Oat flour, entered 0.50 kg and reviewed EG271 at INR 25.00.
+PASS  Tapped Confirm sale once. Android displayed Sale recorded and 0.75 kg left.
+PASS  Server data contains one receipt and one sale for EGDEMO01.
+PASS  EGDEMO01 / EG271   1.25 kg in, 0.50 kg sold for INR 25, 0.75 kg left.
+Checked local File data. Verify the camera reading separately.
+PASS  Manager inventory | Oat flour EGDEMO01 | EG271 | 0.75 kg | 31 Dec 2028 | 743 days | ₹50.00
+
+During software emulation Android's startup wait timed out, then the activity
+manager logged Fully drawn after about 24 seconds. The login page and alerts
+were checked after rendering. Emulated timings cannot estimate handset speed.
+This emulator uses a separate x86_64 build. The packaged ARM64 test build
+was compiled and signature-checked. Hardware camera, Windows and physical
+Android testing are pending.

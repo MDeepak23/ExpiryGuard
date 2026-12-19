@@ -1,0 +1,1 @@
+PASS  Allowed origin preflight, blocked foreign preflight, cross-origin login and authenticated inventory

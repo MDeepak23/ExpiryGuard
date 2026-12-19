@@ -1,0 +1,38 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> expiryguard@1.0.0 test
+> node --test test/*.test.js
+
+▶ HTTP integration · MongoDB
+  ✔ Unauthenticated or incorrect login fails (42.957113ms)
+  ✔ Staff receipt appears once in manager inventory (34.276896ms)
+  ✔ Manager-only pricing, ordering, disposal and export (38.290596ms)
+  ✔ Only one of eight concurrent last-stock purchases succeeds (25.553892ms)
+  ✔ Order cancellation and CSV formula neutralization (10.939895ms)
+  ✔ Logout invalidates session (2.601216ms)
+✔ HTTP integration · MongoDB (746.619005ms)
+✔ File demo survives restart (266.54995ms)
+✔ Flask to Express forecasting (930.856805ms)
+✔ 100 packets, 5 days, 12 per day (9.96468ms)
+✔ ₹39 minus 5% falls below ₹38 cost (0.676492ms)
+✔ First blocked day starts at Indian midnight (12.720284ms)
+✔ Date parsing rejects impossible or unverified dates (0.337371ms)
+✔ FEFO crosses two lots and respects a chosen lot (1.025921ms)
+✔ A physical lot cannot borrow units from another lot (0.291993ms)
+✔ Fractional kg stored in grams and charged in paise (0.567872ms)
+✔ Request replay is idempotent and collisions are rejected (0.46524ms)
+✔ Price changes require manager and invalidate old quotes (0.618181ms)
+✔ Disposal is separate from sales and cannot exceed stock (1.633341ms)
+✔ Open order covers shortages and can only be received once (0.61353ms)
+✔ No double counting of demand between lots or after a sale (0.276279ms)
+✔ New or censored products get date-only alerts (0.689703ms)
+✔ Stockout flag is retained on zero stock days (0.293414ms)
+✔ ML outage switches to local moving average (14.598449ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2146.362685

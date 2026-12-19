@@ -1,0 +1,62 @@
+# Architecture and operating rules
+
+## System boundary
+
+One store per deployment. The optional Flask process sees numerical daily history. Photos stay on the Android device.
+
+```mermaid
+flowchart TD
+  A["Camera or gallery"] --> B["ML Kit · barcode and printed text"]
+  B --> C["Flutter · staff confirmation"]
+  C --> D["Express · session and role checks"]
+  E["React · store dashboard"] --> D
+  D --> F["Rules · checkout, pricing, orders"]
+  F --> G[("MongoDB · versioned ledger")]
+  G --> H["Completed days and stockout flags"]
+  H --> I["Flask · model comparison"]
+  H --> J["Moving average fallback"]
+  I --> K["FEFO demand allocation"]
+  J --> K
+  K --> E
+  G --> L["Expiry alerts"]
+  L --> C
+  L --> E
+```
+
+## API contract
+
+The server listens on 127.0.0.1 port 3030. Send JSON, then the login token as a Bearer header. Sessions last up to eight hours and are revoked on logout or server restart. The credentials are hashed with separate salts and scrypt at startup. Routes check roles on the server.
+
+| Method and route | Input or output | Access |
+| --- | --- | --- |
+| GET /api/health | Mode and storage adapter | Public |
+| POST /api/login | name, password to token, name and role | Public, rate limited |
+| POST /api/logout | Revokes the current session | Signed in |
+| GET /api/store | Current day, revision, products, batches, orders, events, sales trend and alerts | Both |
+| GET /api/plan | Forecast values, validation, projected lot surplus, expected shortfall and orders | Both |
+| POST /api/quote | sku, quantity and optional batchId to allocation lines and confirmation hash | Both |
+| POST /api/actions/receive | sku, lot, expiry, quantity, cost, price, verified, optional orderId. New SKU also needs name and unit | Both |
+| POST /api/actions/sale | Same quote inputs and confirmation hash | Both |
+| POST /api/actions/price | batchId and percent | Manager |
+| POST /api/actions/waste | batchId, quantity, reason | Manager |
+| POST /api/actions/order | sku, quantity, due | Manager |
+| POST /api/actions/cancel | orderId | Manager |
+| GET /api/export/inventory, /sales or /ledger | UTF-8 CSV. Sales export represents completed daily observations | Manager |
+| POST /forecast on port 5055 | rows of day, qty, price, censored and horizon from 1 to 90 | Local Flask service |
+
+Each action needs a unique requestId of 8 to 96 alphanumeric, hyphen or underscore characters. A retry must reuse the same ID and payload. The first success returns 201, a replay returns 200 and conflicting state returns 409. A quotation is read-only. A changed price or allocation invalidates the previous confirmation.
+
+## Data and consistency
+
+The MongoDB database defaults to expiryguard. Its stores collection has separate demo and store documents. A document contains products, batches, orders, history, an event ledger and a revision. Products use SKU as the identifier. A lot is unique within a SKU. An order carries a due date, quantity and open, received or cancelled status. A receipt closes its matching open order atomically. Only complete receipt of an order is supported. Sales retain individual batch allocations, prices, costs and gross value. Disposal records include a reason and cost.
+
+A write reads the current revision, validates the action and replaces the document only if the original revision still matches. A lost race retries validation against new stock. The entire multi-lot sale and its audit event commit together. A request fingerprint distinguishes a retry from accidental ID reuse. For the file demo, only one process may write the file. The app writes a temporary copy and atomically renames it. The 12 MiB serialized-size guard keeps the prototype small. Larger deployments need separate event storage, archival, transactions and load testing.
+
+## Decision rules
+
+- The API accepts pieces or kilograms. Stock is stored in whole pieces or grams. Prices are paise per piece or kg. The API rounds a fractional line to the nearest paise. An employee may select the actual physical lot, or use first-expired, first-out (FEFO) and confirm the allocation. Earlier expiries come first. Lot code breaks ties.
+- The expiry day begins at midnight in Asia/Kolkata. It is blocked even if a tab has a stale quote. No batch can be received without a valid future date and explicit verification. Unknown dates require supplier confirmation. OCR ignores manufacturing dates and leaves ambiguous dates blank.
+- The API checks date alerts each minute and on read. The browser refreshes every minute. Staff can refresh the Android alerts. Expired stock remains visible until a manager records disposal. Expiring stock is eligible for review within seven days.
+- The forecast starts from completed days. Today's sales reduce today's remaining demand. Each projected sale is assigned once to the earliest eligible batch. The balance at each expiry is the projected surplus. No forecast means an unknown risk, never an invented zero. Expiries outside 90 days have no risk estimate.
+- Usable pending stock arrives on its due day. Its date is unverified, so the planning model assumes it outlasts existing stock. Past-due deliveries are excluded until received. Report the shortage before delivery separately. The suggested order is unmet demand for the seven days starting at delivery. A new SKU defaults to a two-day delivery lead time.
+- A lot with positive surplus qualifies for a suggested 5% markdown at five to seven days, 10% at three to four days, 15% at two days and 20% at one day. The original price is the base, so discounts do not compound. The manager can choose zero to restore it. The API rejects prices below cost. There is no assumed demand increase from discounting.

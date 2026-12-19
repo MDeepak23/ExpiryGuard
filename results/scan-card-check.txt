@@ -1,0 +1,9 @@
+Off-device check of the printed fixture. No camera involved.
+ZXing decoded EGDEMO01
+Tesseract output
+EXPIRYGUARD / TESTLABEL / SAMPLE ONLY
+
+OAT FLOUR
+
+LOT EG271 EXP 31/12/2028
+EGDEMOO1
