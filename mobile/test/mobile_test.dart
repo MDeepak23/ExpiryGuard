@@ -50,10 +50,13 @@ void main() {
     await api.login('staff', 'example');
     await expectLater(api.call('store'), throwsException);
   });
-  testWidgets('Phone login presents USB address and password', (tester) async {
+  testWidgets('Phone login hides USB address and keeps username and password', (
+    tester,
+  ) async {
     await tester.pumpWidget(const ExpiryApp());
     expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('http://127.0.0.1:3030'), findsOneWidget);
+    expect(find.text('http://127.0.0.1:3030'), findsNothing);
+    expect(find.byType(TextField), findsNWidgets(2));
   });
   testWidgets('Receive needs verification and checkout hides blocked lots', (
     tester,

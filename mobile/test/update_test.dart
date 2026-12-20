@@ -65,6 +65,270 @@ Json state() => {
   ],
 };
 void main() {
+  testWidgets('Store sign-in exposes only credentials, never an address', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      Device.channel,
+      (c) async => null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        Device.channel,
+        null,
+      ),
+    );
+    await tester.pumpWidget(const ExpiryApp());
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.textContaining('Server URL'), findsNothing);
+    expect(find.textContaining('https://'), findsNothing);
+    expect(find.text('Sign in'), findsOneWidget);
+    final requests = <String>[];
+    final api = StoreApi(
+      storeOrigin,
+      client: MockClient((req) async {
+        requests.add(req.url.toString());
+        if (req.url.path.endsWith('/login')) {
+          return http.Response('{"token":"test-sign-in"}', 200);
+        }
+        expect(req.headers['Authorization'], 'Bearer test-sign-in');
+        return http.Response('{}', 200);
+      }),
+    );
+    await api.login('staff', 'test');
+    await api.call('store');
+    expect(requests, ['$storeOrigin/api/login', '$storeOrigin/api/store']);
+    expect(api.valid, true);
+    api.client.close();
+  });
+  test('A session for another address cannot override this build', () async {
+    final calls = <String>[];
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(Device.channel, (
+      c,
+    ) async {
+      calls.add(c.method);
+      if (c.method == 'load') {
+        return jsonEncode({
+          'base': 'https://different.example',
+          'token': 'other-token',
+        });
+      }
+      return null;
+    });
+    addTearDown(
+      () => binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        Device.channel,
+        null,
+      ),
+    );
+    expect(await Device.load(), isNull);
+    expect(calls, ['load', 'clear']);
+  });
+  testWidgets(
+    'Milk, 1 day at 4 kg per day shows 14 kg left with a legacy or current API',
+    (tester) async {
+      final s = state();
+      s['products'] = [
+        {'name': 'Milk', 'sku': 'MILK001', 'unit': 'kg'},
+      ];
+      s['batches'] = [
+        {
+          'sku': 'MILK001',
+          'lot': 'B002',
+          'id': 'm1',
+          'expiry': '2026-12-20',
+          'qty': 18000,
+          'rate': 6000,
+        },
+      ];
+      for (final legacy in [true, false]) {
+        final api = StoreApi(
+          'https://example.com',
+          client: MockClient((req) async {
+            if (req.url.path.endsWith('/store')) {
+              return http.Response(jsonEncode(s), 200);
+            }
+            return http.Response(
+              jsonEncode({
+                'rev': s['rev'],
+                'today': s['today'],
+                'results': [
+                  {
+                    'sku': 'MILK001',
+                    'forecast': {
+                      'observed': 1,
+                      'values': [],
+                      'recentRate': 4000,
+                      'stockouts14': 0,
+                    },
+                    if (!legacy)
+                      'starter': {
+                        'source': 'recent',
+                        'count': 1,
+                        'rate': 4000,
+                        'days': List.filled(14, 4000),
+                      },
+                    'batches': [
+                      {
+                        'id': 'm1',
+                        'risk': null,
+                        if (!legacy) 'earlyLeft': 14000,
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }),
+        );
+        await tester.pumpWidget(
+          MaterialApp(home: Home(api, s, key: ValueKey(legacy))),
+        );
+        await tester.tap(find.text('Forecasts'));
+        await tester.pumpAndSettle();
+        expect(find.text('Early estimate'), findsOneWidget);
+        expect(find.text('14 kg left'), findsWidgets);
+        expect(find.textContaining('4 kg projected sales'), findsWidgets);
+        expect(find.text('7 days · 28 kg'), findsOneWidget);
+        expect(find.text('14 days · 56 kg'), findsOneWidget);
+        api.client.close();
+      }
+    },
+  );
+  test(
+    'One observed day with no sales keeps all 75 pieces in the estimate',
+    () {
+      final s = state(), p = s['products'][0] as Json;
+      final e = earlyFromHistory(s, p, {'observed': 1, 'recentRate': 0});
+      expect(e!['days'], List.filled(14, 0));
+      final lots = [
+        {'qty': 25, 'expiry': '2026-12-22'},
+        {'qty': 50, 'expiry': '2026-12-30'},
+      ];
+      expect(simulateLots(lots, s['today'], e['rate']).map((r) => r.left), [
+        25,
+        50,
+      ]);
+    },
+  );
+
+  test('Each unit has a matching input, cart quantity and per-unit price', () {
+    expect(unitNames.length, 8);
+    for (final unit in unitNames.keys) {
+      final measured = unit == 'kg' || unit == 'L';
+      final p = {'unit': unit, 'sku': 'MILK'};
+      final b = {
+        'rate': 6000,
+        'id': 'milk-1',
+        'lot': 'A1',
+        'expiry': '2027-01-15',
+      };
+      final line = CartLine(p, b, baseUnits(measured ? '0.25' : '2', p));
+      expect(line.value, measured ? 1500 : 12000);
+      expect(line.request['quantity'], measured ? '0.250' : '2');
+      expect(qty(line.units, p), measured ? '0.25 $unit' : '2 $unit');
+      expect(
+        () => baseUnits(measured ? '0.0001' : '1.5', p),
+        throwsA(isA<StoreError>()),
+      );
+    }
+  });
+  testWidgets(
+    'A manager can replace a planning scenario with real past litres',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final s = state();
+      s['supportsPrior'] = true;
+      s['role'] = 'manager';
+      s['products'] = [
+        {'unit': 'L', 'name': 'Milk', 'sku': '8901', 'since': s['today']},
+      ];
+      s['batches'] = [
+        {...s['batches'][0] as Json, 'qty': 1250, 'expiry': '2026-12-22'},
+      ];
+      bool saved = false;
+      final api = StoreApi(
+        'https://example.com',
+        client: MockClient((req) async {
+          if (req.url.path.endsWith('/store')) {
+            return http.Response(jsonEncode(s), 200);
+          }
+          if (req.url.path.endsWith('/prior')) {
+            expect(req.method, 'POST');
+            final body = jsonDecode(req.body);
+            expect(body['values'], List.filled(14, '0.250'));
+            expect(body['sku'], '8901');
+            saved = true;
+            s['rev'] = 2;
+            s['products'][0]['prior'] = {
+              'id': '12',
+              'values': List.filled(14, 250),
+            };
+            return http.Response('{}', 200);
+          }
+          expect(req.url.path, '/api/plan');
+          return http.Response(
+            jsonEncode({
+              'rev': s['rev'],
+              'today': s['today'],
+              'results': [
+                {
+                  'sku': '8901',
+                  'forecast': {
+                    'observed': saved ? 14 : 0,
+                    'values': saved ? List.filled(14, 250) : [],
+                    'model': 'Moving average',
+                    'stockouts14': 0,
+                  },
+                  'batches': [
+                    {'id': '001', 'risk': saved ? 500 : null},
+                  ],
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      await tester.pumpWidget(MaterialApp(home: Home(api, s)));
+      await tester.tap(find.text('Forecasts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Planning scenario'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Add past sales'),
+        290,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add past sales'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField),
+        List.filled(14, '0.25').join(' '),
+      );
+      await tester.tap(find.text('Save past sales'));
+      await tester.pumpAndSettle();
+      expect(saved, isTrue);
+      await tester.drag(find.byType(ListView), const Offset(0, 1200));
+      await tester.pumpAndSettle();
+      expect(find.text('Moving average'), findsOneWidget);
+      expect(find.text('0.5 L left'), findsWidgets);
+      expect(s['batches'][0]['qty'], 1250);
+      api.client.close();
+    },
+  );
   test(
     'Lookup keys use both SKU and lot, even when two products share the printed lot',
     () {
@@ -259,13 +523,13 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Home(api, s)));
     await tester.tap(find.text('Forecasts'));
     await tester.pumpAndSettle();
-    expect(find.text('Collecting sales history'), findsOneWidget);
+    expect(find.text('Planning scenario'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '100');
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, -450));
     await tester.pumpAndSettle();
-    expect(find.textContaining('144 pc / day'), findsOneWidget);
-    expect(find.textContaining('5,800 pc left'), findsOneWidget);
+    expect(find.textContaining('144 pc / day'), findsWidgets);
+    expect(find.textContaining('5,800 pc left'), findsWidgets);
     expect(s['batches'][0]['qty'], 19000);
     api.client.close();
   });
@@ -294,7 +558,7 @@ void main() {
           null,
         ),
       );
-      final api = StoreApi('https://example.com')..token = 'testToken';
+      final api = StoreApi(storeOrigin)..token = 'testToken';
       expect(await Device.remember(api), true);
       expect(jsonDecode(value!).keys.toList(), ['base', 'token']);
       final saved = await Device.load();

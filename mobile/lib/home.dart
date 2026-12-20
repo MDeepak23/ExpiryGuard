@@ -153,6 +153,7 @@ class _Home extends State<Home> {
   Widget edit(
     String label, {
     bool number = false,
+    String? suffix,
     ValueChanged<String>? changed,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
@@ -168,7 +169,7 @@ class _Home extends State<Home> {
       keyboardType: number
           ? const TextInputType.numberWithOptions(decimal: true)
           : TextInputType.text,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: label, suffixText: suffix),
     ),
   );
   Future<void> work(Future<void> Function() fn) async {
@@ -406,16 +407,10 @@ class _Home extends State<Home> {
                       verified = false;
                       raw = '';
                       fields['SKU or barcode']!.text = o['sku'];
-                      fields['Quantity']!.text =
-                          (o['qty'] /
-                                  (product(data, o['sku'])!['unit'] == 'kg'
-                                      ? 1000
-                                      : 1))
-                              .toStringAsFixed(
-                                product(data, o['sku'])!['unit'] == 'kg'
-                                    ? 3
-                                    : 0,
-                              );
+                      fields['Quantity']!.text = rawUnits(
+                        o['qty'],
+                        product(data, o['sku'])!,
+                      );
                     });
                   },
             child: const Text('Receive'),
@@ -426,6 +421,7 @@ class _Home extends State<Home> {
 
   List<Widget> receiving() {
     final p = product(data, read('SKU or barcode'));
+    final u = p?['unit'] ?? unit;
     return [
       const Text('Receive stock', style: heading),
       smallGap,
@@ -469,28 +465,49 @@ class _Home extends State<Home> {
       edit('SKU or barcode', changed: (_) => setState(() {})),
       if (p == null) ...[
         edit('Product name'),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'pc', label: Text('Pieces')),
-            ButtonSegment(value: 'kg', label: Text('Kilograms')),
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          key: ValueKey('unit-$unit'),
+          initialValue: unit,
+          decoration: const InputDecoration(labelText: 'Stock unit'),
+          items: [
+            for (final entry in unitNames.entries)
+              DropdownMenuItem(
+                value: entry.key,
+                child: Text('${entry.value} (${entry.key})'),
+              ),
           ],
-          selected: {unit},
-          onSelectionChanged: (v) => setState(() {
-            unit = v.first;
-            verified = false;
-          }),
+          onChanged: busy
+              ? null
+              : (value) => change(() {
+                  unit = value!;
+                  verified = false;
+                }),
         ),
       ] else
         Text("${p['name']}  ·  ${p['unit']}", style: strong),
       const SizedBox(height: 12),
       edit('Lot'),
       edit('Expiry (YYYY-MM-DD)'),
-      edit('Quantity', number: true),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          u == 'L'
+              ? 'Enter litres. For 250 mL, enter 0.250 L. Prices are per litre.'
+              : u == 'kg'
+              ? 'Enter kilograms. For 250 g, enter 0.250 kg. Prices are per kilogram.'
+              : 'Enter whole units. Prices are per $u.',
+          style: hint,
+        ),
+      ),
+      edit('Quantity', number: true, suffix: u),
       Row(
         children: [
-          Expanded(child: edit('Cost (₹)', number: true)),
+          Expanded(child: edit('Cost (₹)', number: true, suffix: '/ $u')),
           const SizedBox(width: 8),
-          Expanded(child: edit('Selling price (₹)', number: true)),
+          Expanded(
+            child: edit('Selling price (₹)', number: true, suffix: '/ $u'),
+          ),
         ],
       ),
       CheckboxListTile(

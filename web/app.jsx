@@ -42,7 +42,7 @@ function Login({ enter }) {
   useEffect(() => {
     api('health')
       .then((r) => mode(r.demo))
-      .catch(() => fail('Start the local API and refresh this page.'));
+      .catch(() => fail('Cannot reach the store. Wait a minute and refresh this page.'));
   }, []);
   async function signIn(payload) {
     setBusy(true);
@@ -291,7 +291,11 @@ function App() {
               The forecasting service is offline. Estimates use a seven-day moving average.
             </div>
           )}
-          <Page key={tab} {...{ s, go, open, filter, setFilter, download }} alerts={tab === 'Alerts'} />
+          <Page
+            key={tab}
+            {...{ s, go, open, filter, setFilter, download, reload: () => load(true) }}
+            alerts={tab === 'Alerts'}
+          />
           <footer>
             {s.demo ? 'Simulated inventory · ' : ''}Store time in India · Expiry day is blocked ·{' '}
             {s.mode}

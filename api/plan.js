@@ -1,11 +1,12 @@
-import { allocation } from './pace.js';
+import { allocation, earlyPlan } from './pace.js';
 import { shift, amount, byExpiry, days, discounted, hash, live, scale } from './rules.js';
 // Reconstruct completed daily records, including zero sales and stockout flags.
 export function history(s, p, today) {
   const map = new Map(),
     archive = new Set(),
     removed = new Map();
-  for (let i = Math.min(180, days(p.since, today)); i > 0; i--) {
+  const entered = p.prior?.values ?? [];
+  for (let i = Math.min(180, days(p.since, today) + entered.length); i > 0; i--) {
     const day = shift(today, -i);
     map.set(day, { day, qty: 0, price: 0, censored: false });
   }
@@ -16,6 +17,13 @@ export function history(s, p, today) {
     }
   const lots = s.batches.filter((b) => b.sku === p.sku),
     remaining = new Map(lots.map((b) => [b.id, b.received]));
+  entered.forEach((q, i) => {
+    const day = shift(p.since, i - entered.length);
+    if (map.has(day) && !archive.has(day)) {
+      archive.add(day);
+      map.set(day, { day, qty: q ?? 0, price: lots[0]?.list ?? 0, censored: q == null, prior: true });
+    }
+  });
   for (const b of lots) {
     const row = map.get(b.arrived);
     if (row && !row.price) row.price = b.list;
@@ -58,6 +66,7 @@ export function baseline(rows, horizon, offline = false) {
       model: 'Date only',
       values: [],
       reason: 'Need 14 observed days and at most 3 stockout days in the last 14.',
+      offline: offline && valid.length > 0,
     };
   const n = valid.slice(-7).reduce((v, r) => v + r.qty, 0) / 7;
   return { model: 'Moving average', values: Array(horizon).fill(Math.round(n)), offline };
@@ -101,6 +110,17 @@ export function project(s, p, today, f) {
         )
       : null;
   const targets = allocation(lots.map((b) => ({ qty: b.qty, days: days(today, b.expiry) })));
+  // Early estimates never trigger automatic buying or markdown recommendations.
+  const starter = values.length
+    ? null
+    : earlyPlan(f.early?.rate ?? f.recentRate, f.observed, sold, f.early ? 'service' : 'local');
+  const earlyLots =
+    starter &&
+    allocation(
+      lots.map((b) => ({ qty: b.qty, days: days(today, b.expiry) })),
+      starter.rate,
+      sold
+    );
   const batches = lots.map((b, i) => {
     const left = days(today, b.expiry),
       extended = left > 90 && tail != null,
@@ -121,6 +141,7 @@ export function project(s, p, today, f) {
       extended,
       days: left,
       target: targets[i].target,
+      earlyLeft: starter ? earlyLots[i].remaining : null,
       projectedCost: risk === null ? null : amount(p, risk, b.cost),
       suggestion,
       blocked,
@@ -129,7 +150,13 @@ export function project(s, p, today, f) {
   });
   return {
     sku: p.sku,
-    forecast: { ...f, values: values.slice(0, 14) },
+    forecast: {
+      ...f,
+      model: starter ? 'Early estimate' : f.model,
+      soldToday: sold,
+      values: values.slice(0, 14),
+    },
+    starter,
     batches,
     reorder: values.length ? reorder : null,
     before: values.length ? before : null,
@@ -143,7 +170,8 @@ export function planner(url) {
   const cache = new Map();
   async function predict(rows, horizon) {
     const fallback = baseline(rows, horizon, !!url);
-    if (!fallback.values.length || !url) return fallback;
+    const partial = fallback.values.length === 0;
+    if (!url || (partial && !rows.some((r) => !r.censored))) return fallback;
     const key = hash([rows, horizon]);
     if (cache.has(key)) return cache.get(key);
     try {
@@ -154,9 +182,18 @@ export function planner(url) {
         signal: AbortSignal.timeout(6000),
       });
       const f = await response.json();
-      if (
-        !response.ok ||
-        !Array.isArray(f.values) ||
+      if (!response.ok || !Array.isArray(f.values)) throw Error();
+      if (partial) {
+        const count = Math.min(7, rows.filter((r) => !r.censored).length);
+        if (
+          f.values.length ||
+          f.early?.count !== count ||
+          !Number.isFinite(f.early.rate) ||
+          f.early.rate < 0 ||
+          f.early.rate > 1e8
+        )
+          throw Error();
+      } else if (
         f.values.length !== horizon ||
         !f.values.every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 1e8)
       )

@@ -1,3 +1,4 @@
+import { factor, unitNames } from './units.js';
 import { createHash, randomUUID } from 'node:crypto';
 export class Problem extends Error {
   constructor(message, status = 400) {
@@ -12,7 +13,7 @@ export const dateInIndia = (now = new Date()) =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(now);
 export const shift = (d, n) => new Date(Date.parse(d) + 86400000 * n).toISOString().slice(0, 10);
 export const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-export const scale = (p) => (p.unit === 'kg' ? 1000 : 1);
+export const scale = factor;
 export const amount = (p, q, r) => Math.round((q * r) / scale(p));
 export const hash = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 export const empty = () => ({ rev: 0, products: [], batches: [], events: [], orders: [], history: [] });
@@ -129,7 +130,7 @@ export function apply(s, kind, x, user, today) {
   const id = x.requestId;
   check(typeof id === 'string' && /^[a-zA-Z0-9_-]{8,96}$/.test(id), 'A unique request ID is required.');
   check(
-    ['receive', 'sale', 'cart', 'waste', 'price', 'order', 'cancel'].includes(kind),
+    ['receive', 'sale', 'cart', 'waste', 'price', 'order', 'cancel', 'prior'].includes(kind),
     'Unknown action.',
     404
   );
@@ -165,7 +166,36 @@ export function apply(s, kind, x, user, today) {
     s.rev++;
     return { event: events[0], replayed: false };
   }
-  if (kind === 'receive') {
+  if (kind === 'prior') {
+    // No overlap with tracked days and no inventory or financial effects.
+    const p = product(s, x.sku);
+    check(
+      (p.prior?.id ?? null) === (x.previousId ?? null),
+      'Past sales changed. Refresh before editing.',
+      409
+    );
+    check(Array.isArray(x.values) && x.values.length <= 90, 'Enter up to 90 daily totals.');
+    check(x.values.length || p.prior, 'Enter at least one day.');
+    check(
+      !x.values.length || days(p.since, today) + x.values.length <= 180,
+      'Past sales must fit within the last 180 days.'
+    );
+    const values = x.values.map((v) => {
+      if (v === null) return null;
+      if (v === 0 || v === '0' || (scale(p) === 1000 && typeof v === 'string' && /^0\.0{1,3}$/.test(v)))
+        return 0;
+      return units(p, v);
+    });
+    check(!values.length || values.some((v) => v !== null), 'Enter an observed day.');
+    if (values.length) p.prior = { id, values };
+    else delete p.prior;
+    Object.assign(e, {
+      sku: p.sku,
+      reason: values.length
+        ? 'Past sales · ' + values.length + ' days through ' + shift(p.since, -1)
+        : 'Past sales removed',
+    });
+  } else if (kind === 'receive') {
     check(x.verified === true, 'Check the physical label and confirm the details.');
     const sku = code(x.sku),
       lot = code(x.lot),
@@ -179,7 +209,7 @@ export function apply(s, kind, x, user, today) {
     let p = s.products.find((p) => p.sku === sku);
     const fresh = !p;
     if (!p) {
-      check(['pc', 'kg'].includes(x.unit), 'Choose pieces or kilograms.');
+      check(typeof x.unit === 'string' && Object.hasOwn(unitNames, x.unit), 'Choose a supported unit.');
       p = {
         sku,
         name: clean(x.name, 'product name'),

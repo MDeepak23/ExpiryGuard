@@ -65,8 +65,10 @@ lucide-react/dist/esm/icons/arrow-up-right.js:
 lucide-react/dist/esm/icons/ban.js:
 lucide-react/dist/esm/icons/bell.js:
 lucide-react/dist/esm/icons/calendar-clock.js:
+lucide-react/dist/esm/icons/calendar-days.js:
 lucide-react/dist/esm/icons/chart-column.js:
 lucide-react/dist/esm/icons/chart-no-axes-combined.js:
+lucide-react/dist/esm/icons/chevron-down.js:
 lucide-react/dist/esm/icons/chevron-right.js:
 lucide-react/dist/esm/icons/clipboard-list.js:
 lucide-react/dist/esm/icons/cup-soda.js:

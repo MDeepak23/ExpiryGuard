@@ -49,15 +49,16 @@ function report(s, kind, today) {
       }),
     ],
     sales: () => [
-      ['date', 'sku', 'quantity', 'unit', 'last_price_INR', 'possible_stockout'],
+      ['date', 'sku', 'quantity', 'unit', 'last_price_INR', 'possible_stockout', 'source'],
       ...s.products.flatMap((p) =>
         history(s, p, today).map((r) => [
           r.day,
           p.sku,
           r.qty / scale(p),
           p.unit,
-          r.price / 100,
+          r.prior ? '' : r.price / 100,
           r.censored,
+          r.prior ? 'past daily total' : 'store',
         ])
       ),
     ],
@@ -167,7 +168,9 @@ export async function createApp(opts = {}) {
     next();
   });
   app.use(express.json({ limit: '32kb' }));
-  app.get('/api/health', (_, res) => res.json({ ok: true, demo: isDemo, storage: db.mode }));
+  app.get('/api/health', (_, res) =>
+    res.json({ ok: true, demo: isDemo, storage: db.mode, version: '2.2.0' })
+  );
   app.post('/api/login', async (req, res) => {
     const id = req.ip,
       now = Date.now(),
@@ -258,6 +261,8 @@ export async function createApp(opts = {}) {
       demo: isDemo,
       mode: db.mode,
       supportsCart: true,
+      supportsPrior: true,
+      role: req.user.role,
     });
   });
   app.get('/api/plan', async (req, res) => res.json(await predict(await db.read(), today())));

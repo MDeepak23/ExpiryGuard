@@ -1,10 +1,23 @@
-# ExpiryGuard 2
+# ExpiryGuard 2.2
 
-Start with [UPDATE.md](UPDATE.md) to update an existing Render, Vercel and MongoDB Atlas deployment. For a new deployment, see [docs/CLOUD.md](docs/CLOUD.md). The Android installer is a separate download called ExpiryGuard-2.apk. See [mobile/README.md](mobile/README.md) to rebuild it.
+Start with [UPDATE.md](UPDATE.md) to update an existing Render, Vercel and MongoDB Atlas deployment. For a new deployment, see [docs/CLOUD.md](docs/CLOUD.md). The Android installer is a separate download called ExpiryGuard-2.2.apk. See [mobile/README.md](mobile/README.md) to rebuild it.
 
 This single-store prototype shares an Express and Mongoose API between Flutter and React. It tracks packaged and loose goods by batch. Version 2 adds a camera-assisted cart, exact batch checks, optional Android sign-in restoration, daily sales targets, editable scenarios and estimates beyond 90 days. The local demo includes synthetic records and prebuilt browser files.
 
-Read the [version 2 verification record](results/v2-verification.txt) for current test results. ExpiryGuard-Guide.pdf and other earlier test files are historical. The sample label is still usable.
+Read the [version 2.2 verification record](results/v2.2-verification.txt) for current test results. ExpiryGuard-Guide.pdf and other earlier test files are historical. The sample label is still usable.
+
+## What changed in 2.2
+
+- The website and phone show the same green summary, cumulative demand, pace options and remaining quantity per batch. Check the same SKU in both clients. With one in-stock day and zero sales, the estimate leaves all current stock.
+- The Android app uses the public Render origin configured in mobile/lib/service.dart. Sign in with a store username and password. The server field has been removed.
+- The Python endpoint now calculates early estimates for short histories. The API falls back to the same calculation locally when needed. See [the forecast rules](UPDATE.md#what-predicts-your-sales).
+
+## Other features
+
+- In Forecasts, pick a SKU to see projected sales and stock remaining at expiry. A scenario appears immediately. A confirmed sale or completed day enables an early estimate. Use the 7-day and 14-day totals to compare demand.
+- A manager can open **Add past sales** to enter real totals for the days before the first receipt. Staff can view the results. Neither the scenario nor previous daily totals create purchases, revenue or inventory movement.
+- New SKUs support pieces, kilograms, grams, litres, millilitres, packs, boxes and bottles. Enter 0.25 for 250 mL sold from a litre SKU. Each SKU keeps its original unit.
+- For the update ZIP, copy its contents to the repository root, preserving all subfolders. The full source ZIP has one outer ExpiryGuard directory. See [UPDATE.md](UPDATE.md) for the exact sequence and the rice example.
 
 ## Run the demo on Windows
 
@@ -12,7 +25,7 @@ Read the [version 2 verification record](results/v2-verification.txt) for curren
 2. Double-click **Verify-Windows.cmd** to check the demo server against an isolated temporary inventory. The check does not modify your store.
 3. Double-click **Start-Demo.cmd**. Keep the console open. If necessary open [the dashboard](http://127.0.0.1:3030). Choose **Continue as manager** or **Continue as staff**.
 4. Open Forecasts and choose Toned milk. On the first simulated day the 100-packet lot has five selling days at 12 per day, leaving 40 at risk. Search for EG-107A in Inventory to see the below-cost block. Checkout uses an explicit quote and confirmation.
-5. Use **Phone-Check.cmd** and [the physical device procedure](docs/DEVICE-TEST.md) to connect a phone over USB. After the sample sale, run **Check-Sale.cmd** to verify the receipt and remaining quantity. A fresh demo can be created by stopping the server and renaming the local data folder as a backup.
+5. Use **Phone-Check.cmd** and [the physical device procedure](docs/DEVICE-TEST.md) to connect a locally built demo app over USB. The downloadable APK connects to Render. After the sample sale, run **Check-Sale.cmd** to verify the receipt and remaining quantity. A fresh demo can be created by stopping the server and renaming the local data folder as a backup.
 
 On macOS or Linux, run `node tools/verify.mjs` followed by `node dist-demo.cjs`. Run commands from this directory. The quick demo uses a single local file in data/demo.json and a seven-day moving average. It needs no npm install. The history, lots and opening orders are synthetic. Do not use its shared passwords for real stock.
 
@@ -62,4 +75,4 @@ The expiry day is the first blocked day in India time. This is a conservative pr
 
 ## Cloud deployment
 
-See [the Vercel, Render and MongoDB Atlas setup](docs/CLOUD.md). This version uses Mongoose for MongoDB. The Android sign-in screen accepts your Render HTTPS address. The cloud walkthrough uses your own hosting accounts and starts with an empty store.
+See [the Vercel, Render and MongoDB Atlas setup](docs/CLOUD.md). This version uses Mongoose for MongoDB. The Android build uses the Render HTTPS origin configured at build time. The cloud walkthrough uses your own hosting accounts and starts with an empty store.

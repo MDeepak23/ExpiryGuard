@@ -69,7 +69,7 @@ extension _CheckoutFlow on _Home {
   void chooseLot(Json b) {
     batch = b['id'];
     fields['Printed lot']!.text = b['lot'];
-    if (product(data, sku)?['unit'] == 'pc') {
+    if (!fractional(product(data, sku)?['unit'])) {
       fields['Sale quantity']!.text = '1';
     }
   }
@@ -367,7 +367,7 @@ extension _CheckoutFlow on _Home {
                 ),
               if (chosen != null) ...[
                 smallGap,
-                edit('Sale quantity', number: true),
+                edit('Sale quantity', number: true, suffix: p['unit']),
                 FilledButton.icon(
                   onPressed: busy ? null : () => addItem(p, chosen),
                   icon: const Icon(Icons.add_shopping_cart),

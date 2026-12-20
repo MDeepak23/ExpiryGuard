@@ -9,8 +9,13 @@ class Device {
       final text = await channel.invokeMethod<String>('load');
       if (text == null) return null;
       final saved = jsonDecode(text) as Json;
-      final api = StoreApi(saved['base']);
-      if (!api.valid || saved['token'] is! String) {
+      // Do not send a saved session to a different origin after an upgrade.
+      final api = StoreApi(storeOrigin);
+      if (!api.valid ||
+          api.base != saved['base'] ||
+          saved['token'] is! String ||
+          (saved['token'] as String).isEmpty) {
+        await clear();
         api.client.close();
         return null;
       }

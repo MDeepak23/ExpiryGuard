@@ -67,25 +67,27 @@ Json? matchLot(
 }
 
 int baseUnits(String raw, Json p, {bool allowZero = false}) {
-  final kg = p['unit'] == 'kg';
-  final re = kg ? RegExp(r'^\d{1,6}(?:\.\d{1,3})?$') : RegExp(r'^\d{1,6}$');
+  final measured = fractional(p['unit']);
+  final re = measured
+      ? RegExp(r'^\d{1,6}(?:\.\d{1,3})?$')
+      : RegExp(r'^\d{1,6}$');
   final v = raw.trim();
   if (!re.hasMatch(v)) {
     throw StoreError(
-      kg
-          ? 'Enter kg with up to three decimal places.'
-          : 'Enter a whole number of pieces.',
+      measured
+          ? "Enter ${p['unit']} with up to three decimal places."
+          : "Enter a whole number of ${p['unit']}.",
     );
   }
   final n = double.parse(v);
   if (n > 100000 || (!allowZero && n <= 0)) {
     throw const StoreError('Enter a positive quantity up to 100,000.');
   }
-  return (n * (kg ? 1000 : 1)).round();
+  return (n * scaleOf(p)).round();
 }
 
 String rawUnits(int n, Json p) =>
-    p['unit'] == 'kg' ? (n / 1000).toStringAsFixed(3) : n.toString();
+    fractional(p['unit']) ? (n / 1000).toStringAsFixed(3) : n.toString();
 
 class CartLine {
   CartLine(this.p, this.b, this.units);
@@ -98,8 +100,7 @@ class CartLine {
     'expiry': b['expiry'],
     'quantity': rawUnits(units, p),
   };
-  int get value =>
-      (units * (b['rate'] as int) / (p['unit'] == 'kg' ? 1000 : 1)).round();
+  int get value => (units * (b['rate'] as int) / scaleOf(p)).round();
 }
 
 class Basket {
@@ -132,16 +133,51 @@ class Basket {
 List<({int target, int? left})> simulateLots(
   List<Json> lots,
   String today,
-  int? rate,
-) {
+  num? rate, {
+  int soldToday = 0,
+}) {
   int sold = 0, total = 0, target = 0;
   return lots.map((b) {
     final days = daysLeft(today, b['expiry']);
     final units = b['qty'] as int;
     total += units;
     target = max(target, (total / days).ceil());
-    final used = rate == null ? 0 : min(units, max(0, rate * days - sold));
+    final used = rate == null
+        ? 0
+        : min(
+            units,
+            max(
+              0,
+              (rate * (days - 1) + max(0, rate - soldToday)).round() - sold,
+            ),
+          );
     sold += used;
     return (target: target, left: rate == null ? null : units - used);
   }).toList();
+}
+
+// During a rolling server upgrade, the previous API provides recentRate
+// without per-lot early estimates. Use the same FEFO calculation locally.
+Json? earlyFromHistory(Json state, Json p, Json f) {
+  final sold = rows(state, 'events')
+      .where(
+        (e) =>
+            e['sku'] == p['sku'] &&
+            e['kind'] == 'sale' &&
+            e['day'] == state['today'],
+      )
+      .fold<int>(0, (n, e) => n + (e['qty'] as int));
+  final recent = f['recentRate'] as num?;
+  final useToday = sold > 0 && (recent == null || recent == 0);
+  final rate = useToday ? sold : recent;
+  if (rate == null) return null;
+  int cumulative(int days) =>
+      days == 0 ? 0 : (rate * (days - 1) + max(0, rate - sold)).round();
+  return {
+    'rate': rate,
+    'source': useToday ? 'today' : 'recent',
+    'days': [for (var i = 0; i < 14; i++) cumulative(i + 1) - cumulative(i)],
+    'count': min(7, (f['observed'] ?? 0) as int),
+    'soldToday': sold,
+  };
 }

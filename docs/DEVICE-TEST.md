@@ -1,11 +1,17 @@
 # Windows laptop and Android phone check
 
-These steps are for your physical devices. The separate ExpiryGuard-2.apk for ARM64 requires Android API 24 or newer. It uses a development signature and no production signing credentials. Keep the demo local. Do not enter real stock or personal information.
+## Existing store
 
-1. Extract the source ZIP, place ExpiryGuard-2.apk beside Phone-Check.cmd, install Node.js 22.14+ and run Verify-Windows.cmd. Expect a PASS line. Run Start-Demo.cmd and leave the window open. In the browser choose Continue as manager.
+The development-signed Android 7+ ARM64 APK always uses https://expiryguard-api-19x7.onrender.com. Install it as ExpiryGuard 2.2 and sign in with a store username and password. Use the same SKU on the web and phone. Compare stock and forecasts without recording a test sale against real inventory.
+
+## Isolated USB demonstration
+
+Use a separate test phone without the supplied cloud APK. Keep all sample transactions in a local demo. You need Flutter and Android tools for this development build.
+
+1. Extract the full source ZIP, install Node.js 22.14+ and run Verify-Windows.cmd. Expect a PASS line. Run Start-Demo.cmd and keep the window open. In the browser choose Continue as manager.
 2. Install [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) on Windows if adb is missing. If needed, copy the extracted platform-tools directory into the project beside Phone-Check.cmd.
-3. Connect one unlocked phone to your trusted laptop by a data cable. Enable USB debugging temporarily and approve only your own laptop. Run Phone-Check.cmd. It installs the companion APK if absent, forwards port 3030 and launches the app. Leave the window open. If the device blocks installation, use the normal Android Studio test workflow. Do not disable device protections.
-4. For this isolated demo, replace the Render address with http://127.0.0.1:3030 before entering any demo credentials. Enter **staff** and **Demo-Staff-11**. A manager can use **manager** and **Demo-Manager-11** in demo mode. Tap refresh and compare the alerts with the browser.
+3. Connect one unlocked test phone to your trusted laptop with a data cable. Enable USB debugging temporarily and accept the connection on that device. Run Phone-Check.cmd to verify demo mode and forward port 3030. Leave the window open. In another terminal open the mobile directory and run `flutter pub get`, then `flutter run --dart-define=API_URL=http://127.0.0.1:3030`. Select the connected test phone.
+4. In this local build, use **staff** and **Demo-Staff-11**. A manager can use **manager** and **Demo-Manager-11** in demo mode. Tap refresh and compare alerts with the browser.
 5. On the laptop open scan-card.pdf in this folder at full size. On the phone tap Receive and Scan label. Photograph the whole label, including the barcode. Check code EGDEMO01, lot EG271 and expiry 2028-12-31. Record the raw readings before any corrections. If a field is missing, enter it manually. Test Photos with scan-card.png separately if desired.
 6. Use Oat flour, Kilograms, 1.25 kg, cost ₹38/kg and selling price ₹50/kg. Confirm only after checking all fields. Save the batch once. An attempt to save the same SKU and lot a second time must fail.
 7. On the phone open Checkout, tap Scan to sell and scan the sample again. Alternatively look up EGDEMO01, then choose EG271. Enter 0.5 kg, tap Add to cart and Review sale. Check lot EG271 and the total ₹25. Confirm the sale once. In the laptop browser refresh Inventory and search for EG271. Expect 0.75 kg left and one sale in Reports. Run Check-Sale.cmd while the server is still running. It reads the sample receipt, sale, price and balance from the demo API and displays PASS if they match. It cannot tell how the fields were entered, so record the raw scan separately.

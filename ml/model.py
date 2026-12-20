@@ -94,10 +94,17 @@ def forecast(rows, horizon):
     validate(rows, horizon)
     x, y, idx, base, _, valid = samples(rows)
     if len(valid) < 14 or sum(r["censored"] for r in rows[-14:]) > 3:
+        # A short sample supports a provisional rate only. Do not make the
+        # early output eligible for automated ordering or markdown rules.
+        recent = valid[-7:]
         return {
             "model": "Date only",
             "values": [],
             "reason": "Insufficient uncensored observations",
+            "early": (
+                {"rate": mean(recent), "count": len(recent)}
+                if recent else None
+            ),
         }
     result = {"model": "Moving average", "values": [round(mean(valid[-7:]))] * horizon}
     if len(valid) < 42:

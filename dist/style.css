@@ -1160,85 +1160,520 @@ input:read-only:not([type='checkbox'], [type='date']) {
   line-height: 1.55;
   margin-top: 4px;
 }
-.historyBox {
-  margin: 20px 0;
+.sales-entry {
+  padding: 10px 13px;
+  border: 1px solid #c9dacf;
+  border-radius: 10px;
+  color: var(--green);
+  max-width: 100%;
 }
-.historyBox progress {
-  width: 100%;
-  height: 10px;
-  accent-color: #206b53;
-  margin: 10px 0 6px;
+.sales-entry summary,
+.validation summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 13px;
 }
-.whatif {
-  margin: 20px 0;
-  padding: 18px;
-  background: #eff7ed;
-  border-radius: 14px;
+.sales-entry summary {
   display: flex;
   align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 9px;
 }
-.whatif > div {
-  flex: 1 1 220px;
-}
-.whatif label {
-  flex: 0 1 165px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-}
-.whatif input {
-  background: white;
-  min-width: 0;
+.sales-entry[open] {
   width: 100%;
+  padding: 17px;
 }
-.whatif [role='alert'] {
-  color: #9d3821;
+.sales-entry[open] summary {
+  margin-bottom: 16px;
 }
-.deadline {
-  padding: 18px 0 12px;
-  border-bottom: 1px solid #dbe6df;
+.sales-entry p {
+  margin: 9px 0;
+}
+.sales-entry textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+  border: 1px solid #c5d9ca;
+  border-radius: 8px;
+  padding: 12px;
+}
+.sales-entry .red {
+  color: #a32929;
+}
+.forecast-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.forecast-product,
+.bar-heading,
+.bar-totals,
+.batch-heading,
+.pace-box,
+.history-state,
+.split-numbers,
+.chart-periods {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: space-between;
+}
+.forecast-product label {
+  position: relative;
+  width: min(100%, 410px);
+  min-width: 0;
+}
+.forecast-product label span {
+  position: absolute;
+  left: 15px;
+  top: -8px;
+  padding: 0 5px;
+  background: linear-gradient(to bottom, var(--wash) 48%, white 48%);
+  font-size: 12px;
+  color: #405f55;
+  font-weight: 550;
+}
+.forecast-product select {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 650;
+  padding: 12px 35px 12px 16px;
+  height: 54px;
+  text-overflow: ellipsis;
+  border: 1px solid #c3d6cc;
+  border-radius: 13px;
+  background-color: white;
+}
+.forecast-version {
+  white-space: nowrap;
+  font-weight: 500;
+}
+.outlook-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 18px;
+}
+.outlook-main,
+.demand-bars,
+.pace-box,
+.lot-prediction,
+.history-state {
+  min-width: 0;
+  background: white;
+  border: 1px solid #dce6df;
+  border-radius: 18px;
+  padding: 22px 24px;
   overflow-wrap: anywhere;
 }
-.deadline .row {
+.outlook-main {
+  color: white;
+  background: #11604a;
+  border-color: #11604a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.source-tag {
+  color: #d6f7a8;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+}
+.outlook-number {
+  font:
+    800 clamp(31px, 3vw, 44px) / 1.15 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.035em;
+  margin: 12px 0 5px;
+}
+.balance-sub {
+  color: #e2f1eb;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sold-track {
+  height: 9px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.24);
+  margin: 19px 0 12px;
+  overflow: hidden;
+}
+.sold-track i {
+  display: block;
+  height: 100%;
+  border-radius: 12px;
+  background: #d4f39b;
+}
+.split-numbers {
+  font-size: 14px;
+  justify-content: flex-start;
+  gap: 5px 10px;
+  font-weight: 640;
   flex-wrap: wrap;
+}
+.outlook-main p {
+  margin: 10px 0 0;
+  color: #e9f5f1;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.demand-bars {
+  display: flex;
+  flex-direction: column;
+}
+.bar-heading {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chart-periods {
+  gap: 1px;
+  background: #eff5f1;
+  border-radius: 10px;
+  padding: 3px;
+}
+.chart-periods button {
+  height: 30px;
+  border-radius: 8px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 580;
+  color: #345b50;
+}
+.chart-periods button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 3px #14372d22;
+  color: #104f3b;
+  font-weight: 700;
+}
+.chart-readout {
+  color: #507367;
+  font-size: 13px;
+  margin-top: 7px;
+}
+.day-columns {
+  display: flex;
+  position: relative;
+  align-items: stretch;
+  min-height: 95px;
+  flex: 1 0 100px;
+  margin: 14px 0 11px;
+  background: repeating-linear-gradient(
+    to top,
+    #eaf0ed 0,
+    #eaf0ed 1px,
+    transparent 1px,
+    transparent 33.33%
+  );
+  border-bottom: 1px solid #dce7df;
+}
+.day-columns button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 82px;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.day-columns button span {
+  position: absolute;
+  bottom: 0;
+  left: 9%;
+  right: 9%;
+  border-radius: 4px 4px 0 0;
+  background: #11604a;
+}
+.day-columns button.later span {
+  background: #86c9ad;
+}
+.day-columns button.inspected span {
+  background: #0a4434;
+}
+.day-columns button span.zero {
+  height: 2px !important;
+  background: #c9d9d1;
+  border-radius: 1px;
+}
+.bar-totals {
+  font-size: 14px;
+  font-weight: 700;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pace-box {
+  gap: 28px;
+  align-items: center;
+  padding: 20px 24px;
+}
+.pace-control {
+  flex: 1;
+  min-width: 0;
+}
+.rate-options {
+  display: flex;
+  gap: 10px;
+  margin-top: 13px;
+}
+.rate-options button {
+  border: 1px solid #ceddd5;
+  border-radius: 11px;
+  background: white;
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  padding: 9px 16px;
+  min-width: 0;
+  min-height: 58px;
+  flex: 1 0 0;
+  max-width: 180px;
+  height: auto;
+  color: #123c30;
+  text-align: left;
+}
+.rate-options button span {
+  font-weight: 650;
+}
+.rate-options button small {
+  color: #4c6b60;
+  line-height: 1.4;
+}
+.rate-options button[aria-pressed='true'],
+.rate-options button:hover {
+  border-color: #14765c;
+  background: #e8f5e8;
+  box-shadow: inset 0 0 0 0.5px #14765c;
+}
+.edit-pace {
+  width: clamp(245px, 25%, 325px);
+}
+.edit-pace label {
+  font-weight: 630;
+  font-size: 13px;
+}
+.edit-pace > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 5px;
+}
+.edit-pace input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+.edit-pace .link {
+  font-weight: 630;
+}
+.edit-pace small {
+  line-height: 1.4;
+}
+.stock-heading {
+  margin-top: 6px;
+}
+.stock-heading h2 {
+  font-size: 21px;
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
-.deadlineFigures {
+.stock-heading p {
+  margin-top: 5px;
+  color: #50695e;
+}
+.expiry-batches {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
-  margin: 14px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(325px, 100%), 1fr));
+  gap: 16px;
 }
-.deadlineFigures > div {
-  padding: 12px;
-  background: #f5f7f5;
-  border-radius: 12px;
+.lot-prediction {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
-.deadlineFigures small:first-child {
-  margin: 0 0 4px;
+.batch-heading {
+  flex-wrap: wrap;
+  gap: 4px;
 }
-.deadlineFigures .whatnumber {
-  background: #e0f4d1;
-  color: #174f34;
+.batch-heading .link {
+  padding: 0;
+  min-height: 25px;
+  height: auto;
+  gap: 4px;
 }
-@media (max-width: 550px) {
-  .whatif label {
-    flex: 1 1 150px;
+.lot-prediction p {
+  font-size: 14px;
+  color: #546961;
+}
+.target-qty {
+  font-weight: 600;
+  color: #1d4036;
+  line-height: 1.5;
+}
+.lot-amount {
+  margin-top: 9px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  display: grid;
+  gap: 3px;
+}
+.lot-amount strong {
+  font:
+    800 23px/1.25 Manrope,
+    Arial,
+    sans-serif;
+}
+.lot-amount small {
+  font-weight: 580;
+  color: #536b62;
+}
+.warn-qty {
+  color: #91480f;
+}
+.enough {
+  color: #11604a;
+}
+.forecast-foot {
+  line-height: 1.6;
+}
+.history-state {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+.history-state > div {
+  display: grid;
+  gap: 10px;
+  min-width: min(290px, 100%);
+  flex: 1;
+}
+.history-state progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #11604a;
+}
+.history-state small,
+.validation small,
+.sales-entry p {
+  color: #51665e;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.validation {
+  margin-top: 2px;
+  color: #11604a;
+}
+.validation small {
+  margin-top: 7px;
+}
+@media (max-width: 1100px) {
+  .outlook-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .whatif {
-    padding: 15px;
-    gap: 12px;
+  .pace-box {
+    gap: 16px;
   }
-  .deadlineFigures {
-    gap: 6px;
+  .rate-options button {
+    padding: 8px 10px;
   }
-  .deadlineFigures > div {
-    padding: 10px;
+  .outlook-main,
+  .demand-bars,
+  .pace-box,
+  .lot-prediction,
+  .history-state {
+    padding: 18px;
   }
-  .historyBox .row {
-    flex-wrap: wrap;
+  .rate-options {
+    gap: 7px;
+  }
+}
+@media (max-width: 810px) {
+  .outlook-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .forecast-workspace,
+  .outlook-grid {
+    gap: 14px;
+  }
+  .forecast-product label {
+    width: 100%;
+  }
+  .forecast-version {
+    display: none;
+  }
+  .pace-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .edit-pace {
+    width: 100%;
+  }
+  .rate-options button {
+    max-width: unset;
+  }
+  .day-columns {
+    flex-basis: 85px;
+    min-height: 85px;
+  }
+}
+@media (max-width: 500px) {
+  .outlook-main,
+  .demand-bars,
+  .pace-box,
+  .lot-prediction,
+  .history-state {
+    padding: 16px;
+  }
+  .outlook-number {
+    font-size: 29px;
+  }
+  .source-tag {
+    font-size: 14px;
+  }
+  .outlook-main p {
+    font-size: 13px;
+  }
+  .bar-heading h3 {
+    font-size: 15px;
+  }
+  .bar-totals {
+    font-size: 13px;
+  }
+  .split-numbers {
+    font-size: 13px;
+    gap: 4px 6px;
+  }
+  .chart-periods button {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .rate-options button {
+    padding: 9px 7px;
+  }
+  .rate-options button span {
+    font-size: 13px;
+  }
+  .rate-options button small {
+    font-size: 11.5px;
+  }
+  .forecast-product {
+    margin-top: 4px;
+  }
+  .pace-box h3 {
+    font-size: 15px;
+  }
+  .batch-heading h3 {
+    font-size: 16px;
+  }
+  .lot-prediction p {
+    font-size: 13px;
+  }
+  .bar-heading {
+    align-items: center;
   }
 }
