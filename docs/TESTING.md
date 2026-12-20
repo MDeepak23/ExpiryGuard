@@ -1,3 +1,7 @@
+# Verification for version 2.1
+
+See [the current test record](../results/v2.1-verification.txt) and [APK checksum](../results/v2.1-apk.sha256). The following sections document earlier releases and rerun commands. The emulator and camera evidence below is historical. Test the new installer on a physical phone separately.
+
 # Verification record for the original release
 
 For version 2, see [the new test record](../results/v2-verification.txt) and [the upgrade steps](../UPDATE.md). The historical table and original results below describe the earlier build.

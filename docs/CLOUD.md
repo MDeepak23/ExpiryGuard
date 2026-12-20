@@ -17,7 +17,7 @@ The Vercel dashboard and the Flutter app call one HTTPS API on Render. The API u
 
 4. Check /api/health on your Render HTTPS URL. Expect ok true and storage MongoDB. Set PUBLIC_API_ORIGIN in Vercel to that Render HTTPS origin with no path. Redeploy Vercel so the frontend bundle picks it up. Use your production Vercel URL because the API allows that exact browser origin.
 5. Open Vercel and sign in as manager. The cloud store starts empty. Receive a product and check the expiryguard database and stores collection in Atlas.
-6. Install the separate ExpiryGuard-2.apk on an ARM64 Android phone. Enter your Render HTTPS URL in **Server URL**, then sign in as staff. Receive a batch and confirm it appears in the Vercel dashboard. The APK is development-signed. If Android reports a signature conflict with an older test build, use a device without that build or replace it through your usual test installation workflow.
+6. Install the separate ExpiryGuard-2.1.apk on an ARM64 Android phone. Enter your Render HTTPS URL in **Server URL**, then sign in as staff. Receive a batch and confirm it appears in the Vercel dashboard. The APK is development-signed. If Android reports a signature conflict with an older test build, use a device without that build or replace it through your usual test installation workflow.
 7. To build an APK with your actual Render URL filled in automatically, run these commands from mobile. Substitute your service origin.
 
    ```sh

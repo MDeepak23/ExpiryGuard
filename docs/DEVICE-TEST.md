@@ -1,8 +1,8 @@
 # Windows laptop and Android phone check
 
-These steps are for your physical devices. The separate ExpiryGuard-2.apk for ARM64 requires Android API 24 or newer. It uses a development signature and no production signing credentials. Keep the demo local. Do not enter real stock or personal information.
+These steps are for your physical devices. The separate ExpiryGuard-2.1.apk for ARM64 requires Android API 24 or newer. It uses a development signature and no production signing credentials. Keep the demo local. Do not enter real stock or personal information.
 
-1. Extract the source ZIP, place ExpiryGuard-2.apk beside Phone-Check.cmd, install Node.js 22.14+ and run Verify-Windows.cmd. Expect a PASS line. Run Start-Demo.cmd and leave the window open. In the browser choose Continue as manager.
+1. Extract the source ZIP, place ExpiryGuard-2.1.apk beside Phone-Check.cmd, install Node.js 22.14+ and run Verify-Windows.cmd. Expect a PASS line. Run Start-Demo.cmd and leave the window open. In the browser choose Continue as manager.
 2. Install [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) on Windows if adb is missing. If needed, copy the extracted platform-tools directory into the project beside Phone-Check.cmd.
 3. Connect one unlocked phone to your trusted laptop by a data cable. Enable USB debugging temporarily and approve only your own laptop. Run Phone-Check.cmd. It installs the companion APK if absent, forwards port 3030 and launches the app. Leave the window open. If the device blocks installation, use the normal Android Studio test workflow. Do not disable device protections.
 4. For this isolated demo, replace the Render address with http://127.0.0.1:3030 before entering any demo credentials. Enter **staff** and **Demo-Staff-11**. A manager can use **manager** and **Demo-Manager-11** in demo mode. Tap refresh and compare the alerts with the browser.

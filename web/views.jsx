@@ -223,7 +223,7 @@ function Summary({ s, go, open }) {
             !s.plan ? '…' : s.lots.some((l) => l.risk != null) ? rupees(cost, 0) : '—',
             s.plan
               ? !s.lots.some((l) => l.risk != null)
-                ? 'Awaiting sales history'
+                ? 'View daily sales scenarios'
                 : risk.length +
                   ' lots with surplus' +
                   (risk.some((l) => l.extended) ? ' · includes estimates' : '')
@@ -344,7 +344,15 @@ function Lots({ s, open, alerts, filter, setFilter }) {
               <Tag b={l} />
             </td>
             <td>{rupees(l.rate)}</td>
-            <td>{qty(l.risk, l.p)}</td>
+            <td>
+              {l.risk != null
+                ? qty(l.risk, l.p)
+                : l.earlyLeft != null
+                  ? qty(l.earlyLeft, l.p) + ' · early'
+                  : l.days > 0 && l.target != null
+                    ? qty(l.target, l.p) + '/day target'
+                    : '—'}
+            </td>
             <td>
               <button className="link" aria-label={'Review ' + l.lot}>
                 Review <ChevronRight size={15} />
@@ -363,15 +371,11 @@ function Lots({ s, open, alerts, filter, setFilter }) {
     </section>
   );
 }
-function Forecasts({ s, open }) {
+function Forecasts({ s, open, reload }) {
   const [selected, select] = useState(s.products[0]?.sku);
-  const p = s.product(selected) || s.products[0],
-    a = p?.plan,
-    f = a?.forecast;
+  const p = s.product(selected) || s.products[0];
   if (!p) return empty;
-  const max = Math.max(1, ...(f?.values || [])),
-    lots = s.lots.filter((l) => l.sku === p.sku && l.days > 0),
-    v = f?.validation;
+  const lots = s.lots.filter((l) => l.sku === p.sku && l.days > 0);
   return (
     <>
       <section className="panel">
@@ -385,67 +389,13 @@ function Forecasts({ s, open }) {
             ))}
           </select>
         </div>
-        {!f ? (
-          <p>Calculating demand…</p>
-        ) : (
-          <>
-            <div className="row tools">
-              <b>
-                {f.values.length ? f.model : 'Collecting sales history'} · {f.observed} observed days
-              </b>
-              {a.reorder != null && <span className="badge">Next order · {qty(a.reorder, p)}</span>}
-            </div>
-            {f.values.length ? (
-              <>
-                <div className="bars forecast">
-                  {f.values.map((q, i) => (
-                    <div key={i} title={qty(q, p)}>
-                      <div style={{ height: (100 * q) / max + '%' }}>
-                        <em>{val(q, p)}</em>
-                      </div>
-                      <small>{i === 0 ? 'Today' : '+' + i + 'd'}</small>
-                    </div>
-                  ))}
-                </div>
-                <small>
-                  Remaining demand in {p.unit}. Today excludes quantities already sold.{' '}
-                  {a.before > 0 ? 'Possible shortfall before delivery is ' + qty(a.before, p) + '.' : ''}
-                </small>
-              </>
-            ) : (
-              <div className="historyBox">
-                <div className="row">
-                  <span>Completed in-stock days</span>
-                  <b>{f.observed} / 14</b>
-                </div>
-                <progress max={14} value={Math.min(14, f.observed)} />
-                <small>
-                  Today counts after midnight in India. Forecasts need 14 observed days and at most 3
-                  stockout days in the last 14.
-                  {f.stockouts14 != null ? ' Recent stockouts · ' + f.stockouts14 + '.' : ''}
-                </small>
-              </div>
-            )}
-            {v && (
-              <div className="note">
-                <b>Validation over {v.count} observed days</b>
-                <br />
-                Mean absolute error in {p.unit} · Moving average {(v.average.mae / mult(p)).toFixed(2)} ·
-                Random forest {(v.forest.mae / mult(p)).toFixed(2)}
-                <br />
-                WAPE · Moving average {v.average.wape == null ? '—' : v.average.wape + '%'} · Random
-                forest {v.forest.wape == null ? '—' : v.forest.wape + '%'}
-              </div>
-            )}
-          </>
-        )}
-        <Deadline key={p.sku} lots={lots} product={p} open={open} />
+        <Deadline key={p.sku} lots={lots} product={p} open={open} s={s} reload={reload} />
       </section>
       <section className="panel">
         <h2>Products with projected surplus</h2>
         {!s.lots.some((l) => l.risk > 0) ? (
           <div className="empty">
-            No surplus estimates yet. Batches without enough history are excluded.
+            No model-based surplus to review. Planning scenarios and early estimates stay separate.
           </div>
         ) : (
           s.lots
@@ -591,7 +541,7 @@ function Reports({ s, download }) {
                 <td>{e.actor}</td>
                 <td style={{ textTransform: 'capitalize' }}>{e.kind}</td>
                 <td>{s.product(e.sku).name}</td>
-                <td>{qty(e.qty, s.product(e.sku))}</td>
+                <td>{e.qty == null ? '—' : qty(e.qty, s.product(e.sku))}</td>
                 <td>
                   {e.kind === 'price'
                     ? e.percent + '% · ' + rupees(e.rate)

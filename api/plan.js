@@ -5,7 +5,8 @@ export function history(s, p, today) {
   const map = new Map(),
     archive = new Set(),
     removed = new Map();
-  for (let i = Math.min(180, days(p.since, today)); i > 0; i--) {
+  const entered = p.prior?.values ?? [];
+  for (let i = Math.min(180, days(p.since, today) + entered.length); i > 0; i--) {
     const day = shift(today, -i);
     map.set(day, { day, qty: 0, price: 0, censored: false });
   }
@@ -16,6 +17,13 @@ export function history(s, p, today) {
     }
   const lots = s.batches.filter((b) => b.sku === p.sku),
     remaining = new Map(lots.map((b) => [b.id, b.received]));
+  entered.forEach((q, i) => {
+    const day = shift(p.since, i - entered.length);
+    if (map.has(day) && !archive.has(day)) {
+      archive.add(day);
+      map.set(day, { day, qty: q ?? 0, price: lots[0]?.list ?? 0, censored: q == null, prior: true });
+    }
+  });
   for (const b of lots) {
     const row = map.get(b.arrived);
     if (row && !row.price) row.price = b.list;
@@ -101,6 +109,26 @@ export function project(s, p, today, f) {
         )
       : null;
   const targets = allocation(lots.map((b) => ({ qty: b.qty, days: days(today, b.expiry) })));
+  // Early estimates never trigger automatic buying or markdown recommendations.
+  const useToday = sold > 0 && !f.recentRate;
+  const rate = useToday ? sold : (f.recentRate ?? null);
+  const early = !values.length && rate != null;
+  const earlyLots =
+    early &&
+    allocation(
+      lots.map((b) => ({ qty: b.qty, days: days(today, b.expiry) })),
+      rate,
+      sold
+    );
+  const cumulative = (i) => (i ? Math.round(rate * (i - 1) + Math.max(0, rate - sold)) : 0);
+  const starter = early
+    ? {
+        source: useToday ? 'today' : 'recent',
+        count: Math.min(7, f.observed || 0),
+        rate,
+        days: Array.from({ length: 14 }, (_, i) => cumulative(i + 1) - cumulative(i)),
+      }
+    : null;
   const batches = lots.map((b, i) => {
     const left = days(today, b.expiry),
       extended = left > 90 && tail != null,
@@ -121,6 +149,7 @@ export function project(s, p, today, f) {
       extended,
       days: left,
       target: targets[i].target,
+      earlyLeft: early ? earlyLots[i].remaining : null,
       projectedCost: risk === null ? null : amount(p, risk, b.cost),
       suggestion,
       blocked,
@@ -129,7 +158,8 @@ export function project(s, p, today, f) {
   });
   return {
     sku: p.sku,
-    forecast: { ...f, values: values.slice(0, 14) },
+    forecast: { ...f, soldToday: sold, values: values.slice(0, 14) },
+    starter,
     batches,
     reorder: values.length ? reorder : null,
     before: values.length ? before : null,

@@ -65,6 +65,114 @@ Json state() => {
   ],
 };
 void main() {
+  test('Each unit has a matching input, cart quantity and per-unit price', () {
+    expect(unitNames.length, 8);
+    for (final unit in unitNames.keys) {
+      final measured = unit == 'kg' || unit == 'L';
+      final p = {'unit': unit, 'sku': 'MILK'};
+      final b = {
+        'rate': 6000,
+        'id': 'milk-1',
+        'lot': 'A1',
+        'expiry': '2027-01-15',
+      };
+      final line = CartLine(p, b, baseUnits(measured ? '0.25' : '2', p));
+      expect(line.value, measured ? 1500 : 12000);
+      expect(line.request['quantity'], measured ? '0.250' : '2');
+      expect(qty(line.units, p), measured ? '0.25 $unit' : '2 $unit');
+      expect(
+        () => baseUnits(measured ? '0.0001' : '1.5', p),
+        throwsA(isA<StoreError>()),
+      );
+    }
+  });
+  testWidgets(
+    'A manager can replace a planning scenario with real past litres',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final s = state();
+      s['supportsPrior'] = true;
+      s['role'] = 'manager';
+      s['products'] = [
+        {'unit': 'L', 'name': 'Milk', 'sku': '8901', 'since': s['today']},
+      ];
+      s['batches'] = [
+        {...s['batches'][0] as Json, 'qty': 1250, 'expiry': '2026-12-22'},
+      ];
+      bool saved = false;
+      final api = StoreApi(
+        'https://example.com',
+        client: MockClient((req) async {
+          if (req.url.path.endsWith('/store')) {
+            return http.Response(jsonEncode(s), 200);
+          }
+          if (req.url.path.endsWith('/prior')) {
+            expect(req.method, 'POST');
+            final body = jsonDecode(req.body);
+            expect(body['values'], List.filled(14, '0.250'));
+            expect(body['sku'], '8901');
+            saved = true;
+            s['rev'] = 2;
+            s['products'][0]['prior'] = {
+              'id': '12',
+              'values': List.filled(14, 250),
+            };
+            return http.Response('{}', 200);
+          }
+          expect(req.url.path, '/api/plan');
+          return http.Response(
+            jsonEncode({
+              'rev': s['rev'],
+              'today': s['today'],
+              'results': [
+                {
+                  'sku': '8901',
+                  'forecast': {
+                    'observed': saved ? 14 : 0,
+                    'values': saved ? List.filled(14, 250) : [],
+                    'model': 'Moving average',
+                    'stockouts14': 0,
+                  },
+                  'batches': [
+                    {'id': '001', 'risk': saved ? 500 : null},
+                  ],
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      await tester.pumpWidget(MaterialApp(home: Home(api, s)));
+      await tester.tap(find.text('Forecasts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Planning scenario'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Add past sales'),
+        290,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add past sales'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField),
+        List.filled(14, '0.25').join(' '),
+      );
+      await tester.tap(find.text('Save past sales'));
+      await tester.pumpAndSettle();
+      expect(saved, isTrue);
+      await tester.drag(find.byType(ListView), const Offset(0, 1200));
+      await tester.pumpAndSettle();
+      expect(find.text('Moving average'), findsOneWidget);
+      expect(find.text('0.5 L left'), findsWidgets);
+      expect(s['batches'][0]['qty'], 1250);
+      api.client.close();
+    },
+  );
   test(
     'Lookup keys use both SKU and lot, even when two products share the printed lot',
     () {
@@ -259,13 +367,13 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Home(api, s)));
     await tester.tap(find.text('Forecasts'));
     await tester.pumpAndSettle();
-    expect(find.text('Collecting sales history'), findsOneWidget);
+    expect(find.text('Planning scenario'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '100');
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView), const Offset(0, -450));
     await tester.pumpAndSettle();
-    expect(find.textContaining('144 pc / day'), findsOneWidget);
-    expect(find.textContaining('5,800 pc left'), findsOneWidget);
+    expect(find.textContaining('144 pc / day'), findsWidgets);
+    expect(find.textContaining('5,800 pc left'), findsWidgets);
     expect(s['batches'][0]['qty'], 19000);
     api.client.close();
   });

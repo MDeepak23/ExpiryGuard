@@ -67,25 +67,27 @@ Json? matchLot(
 }
 
 int baseUnits(String raw, Json p, {bool allowZero = false}) {
-  final kg = p['unit'] == 'kg';
-  final re = kg ? RegExp(r'^\d{1,6}(?:\.\d{1,3})?$') : RegExp(r'^\d{1,6}$');
+  final measured = fractional(p['unit']);
+  final re = measured
+      ? RegExp(r'^\d{1,6}(?:\.\d{1,3})?$')
+      : RegExp(r'^\d{1,6}$');
   final v = raw.trim();
   if (!re.hasMatch(v)) {
     throw StoreError(
-      kg
-          ? 'Enter kg with up to three decimal places.'
-          : 'Enter a whole number of pieces.',
+      measured
+          ? "Enter ${p['unit']} with up to three decimal places."
+          : "Enter a whole number of ${p['unit']}.",
     );
   }
   final n = double.parse(v);
   if (n > 100000 || (!allowZero && n <= 0)) {
     throw const StoreError('Enter a positive quantity up to 100,000.');
   }
-  return (n * (kg ? 1000 : 1)).round();
+  return (n * scaleOf(p)).round();
 }
 
 String rawUnits(int n, Json p) =>
-    p['unit'] == 'kg' ? (n / 1000).toStringAsFixed(3) : n.toString();
+    fractional(p['unit']) ? (n / 1000).toStringAsFixed(3) : n.toString();
 
 class CartLine {
   CartLine(this.p, this.b, this.units);
@@ -98,8 +100,7 @@ class CartLine {
     'expiry': b['expiry'],
     'quantity': rawUnits(units, p),
   };
-  int get value =>
-      (units * (b['rate'] as int) / (p['unit'] == 'kg' ? 1000 : 1)).round();
+  int get value => (units * (b['rate'] as int) / scaleOf(p)).round();
 }
 
 class Basket {

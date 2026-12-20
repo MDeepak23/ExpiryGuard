@@ -1,10 +1,17 @@
-# ExpiryGuard 2
+# ExpiryGuard 2.1
 
-Start with [UPDATE.md](UPDATE.md) to update an existing Render, Vercel and MongoDB Atlas deployment. For a new deployment, see [docs/CLOUD.md](docs/CLOUD.md). The Android installer is a separate download called ExpiryGuard-2.apk. See [mobile/README.md](mobile/README.md) to rebuild it.
+Start with [UPDATE.md](UPDATE.md) to update an existing Render, Vercel and MongoDB Atlas deployment. For a new deployment, see [docs/CLOUD.md](docs/CLOUD.md). The Android installer is a separate download called ExpiryGuard-2.1.apk. See [mobile/README.md](mobile/README.md) to rebuild it.
 
 This single-store prototype shares an Express and Mongoose API between Flutter and React. It tracks packaged and loose goods by batch. Version 2 adds a camera-assisted cart, exact batch checks, optional Android sign-in restoration, daily sales targets, editable scenarios and estimates beyond 90 days. The local demo includes synthetic records and prebuilt browser files.
 
-Read the [version 2 verification record](results/v2-verification.txt) for current test results. ExpiryGuard-Guide.pdf and other earlier test files are historical. The sample label is still usable.
+Read the [version 2.1 verification record](results/v2.1-verification.txt) for current test results. ExpiryGuard-Guide.pdf and other earlier test files are historical. The sample label is still usable.
+
+## What changed in 2.1
+
+- In Forecasts, pick a SKU to see projected sales and stock remaining at expiry. A scenario appears immediately. A confirmed sale or completed day enables an early estimate. Use the 7-day and 14-day totals to compare demand.
+- A manager can open **Add past sales** to enter real totals for the days before the first receipt. Staff can view the results. Neither the scenario nor previous daily totals create purchases, revenue or inventory movement.
+- New SKUs support pieces, kilograms, grams, litres, millilitres, packs, boxes and bottles. Enter 0.25 for 250 mL sold from a litre SKU. Each SKU keeps its original unit.
+- For the update ZIP, copy its contents to the repository root, preserving all subfolders. The full source ZIP has one outer ExpiryGuard directory. See [UPDATE.md](UPDATE.md) for the exact sequence and the rice example.
 
 ## Run the demo on Windows
 

@@ -55,7 +55,7 @@ class ExpiryApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'ExpiryGuard 2',
+    title: 'ExpiryGuard 2.1',
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(

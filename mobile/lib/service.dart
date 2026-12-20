@@ -9,8 +9,20 @@ String requestId() {
   return base64UrlEncode(List.generate(18, (_) => rand.nextInt(256)));
 }
 
+const unitNames = <String, String>{
+  'pc': 'Pieces',
+  'kg': 'Kilograms',
+  'g': 'Grams',
+  'L': 'Litres',
+  'mL': 'Millilitres',
+  'pack': 'Packs',
+  'box': 'Boxes',
+  'btl': 'Bottles',
+};
+bool fractional(String? unit) => unit == 'kg' || unit == 'L';
+int scaleOf(Json p) => fractional(p['unit']) ? 1000 : 1;
 String unitsLabel(num n, String unit) {
-  final raw = unit == 'kg'
+  final raw = fractional(unit)
       ? (n / 1000).toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '')
       : n.round().toString();
   final parts = raw.split('.');

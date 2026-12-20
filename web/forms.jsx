@@ -1,3 +1,4 @@
+import { unitNames } from '../api/units.js';
 import { useState, useRef, useEffect } from 'react';
 import { X, ArrowRight, ShoppingBasket } from 'lucide-react';
 import { qty, rupees, step, pretty, uid, api, shift, val, Product, Tag } from './shared.jsx';
@@ -76,8 +77,11 @@ function Receive({ s, run, busy, order }) {
             <Field label="Category" name="category" defaultValue="General" maxLength={30} />
             <Field label="Unit">
               <select aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
-                <option value="pc">Pieces</option>
-                <option value="kg">Kilograms</option>
+                {Object.entries(unitNames).map(([key, label]) => (
+                  <option value={key} key={key}>
+                    {label} ({key})
+                  </option>
+                ))}
               </select>
             </Field>
           </div>

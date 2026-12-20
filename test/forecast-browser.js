@@ -43,22 +43,23 @@ try {
     .click();
   await click('Navigation');
   await click('Forecasts');
-  await page.getByText('144 pc / day', { exact: true }).waitFor();
-  await page.getByText('Awaiting history', { exact: true }).waitFor();
+  await page.getByText('144 pc / day', { exact: true }).first().waitFor();
+  await page.getByText('Planning scenario', { exact: true }).waitFor();
   const rate = page.getByLabel('Daily sales', { exact: true });
   await rate.fill('100');
-  await page.getByText('5,800 pc left', { exact: true }).waitFor();
-  await page.getByText('13,200 pc sold', { exact: true }).waitFor();
+  await page.getByText('5,800 pc left', { exact: true }).first().waitFor();
+  await page.getByText('13,200 pc projected sales', { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.screenshot({
     path: (process.env.ARTIFACTS || 'test-output') + '/forecast-132.png',
     fullPage: true,
   });
   await rate.fill('150');
-  await page.getByText('0 pc left', { exact: true }).waitFor();
+  await page.getByText('0 pc left', { exact: true }).first().waitFor();
   await rate.fill('0');
-  await page.getByText('19,000 pc left', { exact: true }).waitFor();
+  await page.getByText('19,000 pc left', { exact: true }).first().waitFor();
   await click('Clear');
+  await page.getByText('Planning scenario', { exact: true }).waitFor();
   assert.equal(await page.locator('.whatnumber').count(), 0);
   const untouched = await svc.db.read();
   assert.equal(untouched.events.length, 1);

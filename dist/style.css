@@ -1160,85 +1160,397 @@ input:read-only:not([type='checkbox'], [type='date']) {
   line-height: 1.55;
   margin-top: 4px;
 }
-.historyBox {
-  margin: 20px 0;
+.outlook-grid {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 18px;
 }
-.historyBox progress {
-  width: 100%;
-  height: 10px;
-  accent-color: #206b53;
-  margin: 10px 0 6px;
-}
-.whatif {
-  margin: 20px 0;
-  padding: 18px;
-  background: #eff7ed;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.whatif > div {
-  flex: 1 1 220px;
-}
-.whatif label {
-  flex: 0 1 165px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-}
-.whatif input {
-  background: white;
+.outlook-grid > * {
   min-width: 0;
-  width: 100%;
-}
-.whatif [role='alert'] {
-  color: #9d3821;
-}
-.deadline {
-  padding: 18px 0 12px;
-  border-bottom: 1px solid #dbe6df;
+  border-radius: 18px;
+  padding: 23px;
   overflow-wrap: anywhere;
 }
-.deadline .row {
+.outlook-main {
+  color: white;
+  background: linear-gradient(115deg, #103e36, #16654b);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.source-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #d3f59a;
+  font-size: 13px;
+  font-weight: 650;
+}
+.outlook-title {
+  color: #dcf0e6;
+  font-size: 14px;
+  margin-top: 20px;
+}
+.outlook-number {
+  color: white;
+  font:
+    750 clamp(26px, 2.8vw, 43px) / 1.18 Manrope,
+    sans-serif;
+  letter-spacing: -1.2px;
+  margin-top: 5px;
+}
+.balance-sub {
+  font-size: 14px;
+  color: #d1e6df;
+}
+.sold-track {
+  margin-top: 20px;
+  border-radius: 8px;
+  height: 8px;
+  background: #ffffff35;
+  overflow: hidden;
+}
+.sold-track i {
+  background: #c9f497;
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+}
+.split-numbers {
+  margin-top: 10px;
   flex-wrap: wrap;
+  font-size: 12px;
+  gap: 3px;
+}
+.outlook-curve {
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.outlook-curve > .row:first-child {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.horizon {
+  display: flex;
+  background: #f0f5f1;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 3px;
+}
+.horizon button {
+  padding: 6px 11px;
+  min-height: 28px;
+  font-size: 12px;
+  color: #436455;
+  min-width: 60px;
+  border-radius: 6px;
+  background: transparent;
+}
+.horizon button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--green);
+  box-shadow: 0 1px 5px #06281818;
+  font-weight: 700;
+}
+.curve-number {
+  font-weight: 750;
+  font-size: 23px;
+  margin: 12px 0;
+}
+.curve-number span,
+.plot-axis {
+  font-weight: 450;
+  font-size: 12px;
+  color: #536961;
+}
+.curve-plot {
+  position: relative;
+  display: flex;
+  margin-right: 4px;
+  flex: 1;
+  min-height: 84px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #e9f0eb 0,
+    #e9f0eb 1px,
+    transparent 1px,
+    transparent 33.33%
+  );
+  border-bottom: 1px solid #dae5dd;
+}
+.curve-plot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+}
+.curve-plot button {
+  height: auto;
+  background: transparent;
+  position: relative;
+  border: 0;
+  display: block;
+  padding: 0;
+  border-radius: 0;
+}
+.curve-plot button i {
+  display: block;
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  right: 0;
+  transform: translate(50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid #15775a;
+  background: #fff;
+}
+.curve-plot button i.on {
+  width: 11px;
+  height: 11px;
+  background: var(--green);
+  box-shadow: 0 0 0 4px #11604a22;
+}
+.plot-axis {
+  margin-top: 9px;
+}
+.panel > .source-detail {
+  margin: 15px 1px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #445d52;
+}
+.pace-box {
+  padding: 17px;
+  background: #f4f8f4;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  border-radius: 14px;
+}
+.pace-control {
+  flex: 1;
+  min-width: min(100%, 345px);
+}
+.rate-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+.rate-options button {
+  text-align: left;
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #d7e3d9;
+  padding: 11px 12px;
+  gap: 5px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.rate-options button[aria-pressed='true'] {
+  background: #e2f3df;
+  border-color: #217456;
+  box-shadow: 0 0 0 1px #217456;
+}
+.rate-options small {
+  color: #4a6257;
+}
+.rate-options b {
+  font-size: 14px;
+  max-width: 100%;
+}
+.edit-pace {
+  min-width: 125px;
+  display: flex;
+  align-items: flex-end;
   gap: 8px;
 }
-.deadlineFigures {
+.edit-pace label {
+  flex: 1;
+  margin: 0;
+}
+.edit-pace input {
+  width: 156px;
+  min-height: 46px;
+}
+.edit-pace .link {
+  height: 46px;
+}
+.history-state {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  margin-top: 19px;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.history-state > div {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
-  margin: 14px 0;
+  gap: 8px;
+  flex: 1;
+  min-width: min(280px, 100%);
 }
-.deadlineFigures > div {
+.history-state progress {
+  width: 100%;
+  accent-color: #137b5b;
+  height: 8px;
+}
+.history-state small,
+.forecast-foot,
+.sales-entry p,
+.validation small {
+  line-height: 1.55;
+  color: #54665f;
+  font-size: 12.5px;
+}
+.sales-entry {
+  padding: 10px 13px;
+  border: 1px solid #c9dacf;
+  border-radius: 10px;
+  color: var(--green);
+  max-width: 100%;
+}
+.sales-entry summary,
+.validation summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 13px;
+}
+.sales-entry summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sales-entry[open] {
+  width: 100%;
+  padding: 17px;
+}
+.sales-entry[open] summary {
+  margin-bottom: 16px;
+}
+.sales-entry p {
+  margin: 9px 0;
+}
+.sales-entry textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+  border: 1px solid #c5d9ca;
+  border-radius: 8px;
   padding: 12px;
-  background: #f5f7f5;
-  border-radius: 12px;
 }
-.deadlineFigures small:first-child {
-  margin: 0 0 4px;
+.sales-entry .red {
+  color: #a32929;
 }
-.deadlineFigures .whatnumber {
-  background: #e0f4d1;
-  color: #174f34;
+.stock-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0 12px;
 }
-@media (max-width: 550px) {
-  .whatif label {
-    flex: 1 1 150px;
-  }
-  .whatif {
-    padding: 15px;
+.stock-heading h3 {
+  font-size: 18px;
+}
+.lot-prediction {
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr auto;
+  gap: 15px;
+  align-items: center;
+  padding: 17px 0;
+}
+.lot-prediction > div {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.lot-prediction small {
+  line-height: 1.45;
+  font-size: 12.5px;
+}
+.warn-qty {
+  color: #924916;
+}
+.enough {
+  color: #127353;
+}
+.forecast-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.validation {
+  margin-top: 20px;
+}
+.validation small {
+  display: block;
+}
+@media (max-width: 850px) {
+  .outlook-grid {
+    grid-template-columns: 1fr;
     gap: 12px;
   }
-  .deadlineFigures {
-    gap: 6px;
+  .outlook-main,
+  .outlook-curve {
+    padding: 18px;
   }
-  .deadlineFigures > div {
-    padding: 10px;
+  .lot-prediction {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
-  .historyBox .row {
-    flex-wrap: wrap;
+  .lot-prediction > button {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .edit-pace {
+    width: 100%;
+  }
+  .edit-pace input {
+    width: 100%;
+  }
+}
+@media (max-width: 550px) {
+  .outlook-curve > .row:first-child > b {
+    font-size: 13px;
+  }
+  .horizon button {
+    padding: 5px 7px;
+    min-width: auto;
+  }
+  .pace-box {
+    padding: 12px;
+  }
+  .rate-options {
+    gap: 5px;
+  }
+  .rate-options button {
+    padding: 9px 6px;
+  }
+  .rate-options small {
+    font-size: 11px;
+  }
+  .rate-options b {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .history-state {
+    gap: 12px;
+  }
+  .outlook-title {
+    margin-top: 14px;
+  }
+  .outlook-grid {
+    margin-top: 12px;
+  }
+  .lot-prediction {
+    grid-template-columns: 1.2fr 1fr;
   }
 }

@@ -15,4 +15,4 @@ The optional command `dart run tool/api_check.dart http://127.0.0.1:3030` exerci
 
 For the new cart, use `dart run tool/cart_check.dart http://127.0.0.1:3030` against an isolated local demo. It creates a synthetic SKU and two lots, removes an unconfirmed item, checks out from two batches, retries and verifies stock and revenue. Neither command exercises the physical camera.
 
-For the release build, Flutter supplies the Gradle wrapper on a fresh Android setup. The packaged development APK uses the test app ID com.expiryguard.store. Your local signing key may differ. Keep your own stable release key outside the repository for any future production distribution.
+For the release build, Flutter supplies the Gradle wrapper on a fresh Android setup. The packaged development APK uses the test app ID com.expiryguard.retail. Your local signing key may differ. Keep your own stable release key outside the repository for any future production distribution.
