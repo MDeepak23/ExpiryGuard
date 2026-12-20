@@ -133,16 +133,51 @@ class Basket {
 List<({int target, int? left})> simulateLots(
   List<Json> lots,
   String today,
-  int? rate,
-) {
+  num? rate, {
+  int soldToday = 0,
+}) {
   int sold = 0, total = 0, target = 0;
   return lots.map((b) {
     final days = daysLeft(today, b['expiry']);
     final units = b['qty'] as int;
     total += units;
     target = max(target, (total / days).ceil());
-    final used = rate == null ? 0 : min(units, max(0, rate * days - sold));
+    final used = rate == null
+        ? 0
+        : min(
+            units,
+            max(
+              0,
+              (rate * (days - 1) + max(0, rate - soldToday)).round() - sold,
+            ),
+          );
     sold += used;
     return (target: target, left: rate == null ? null : units - used);
   }).toList();
+}
+
+// During a rolling server upgrade, the previous API provides recentRate
+// without per-lot early estimates. Use the same FEFO calculation locally.
+Json? earlyFromHistory(Json state, Json p, Json f) {
+  final sold = rows(state, 'events')
+      .where(
+        (e) =>
+            e['sku'] == p['sku'] &&
+            e['kind'] == 'sale' &&
+            e['day'] == state['today'],
+      )
+      .fold<int>(0, (n, e) => n + (e['qty'] as int));
+  final recent = f['recentRate'] as num?;
+  final useToday = sold > 0 && (recent == null || recent == 0);
+  final rate = useToday ? sold : recent;
+  if (rate == null) return null;
+  int cumulative(int days) =>
+      days == 0 ? 0 : (rate * (days - 1) + max(0, rate - sold)).round();
+  return {
+    'rate': rate,
+    'source': useToday ? 'today' : 'recent',
+    'days': [for (var i = 0; i < 14; i++) cumulative(i + 1) - cumulative(i)],
+    'count': min(7, (f['observed'] ?? 0) as int),
+    'soldToday': sold,
+  };
 }

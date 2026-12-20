@@ -59,7 +59,10 @@ try {
   await see('212.5 kg left');
   await see('6.8 kg / day');
   await shot('rice-plan');
+  await click('7 days');
+  assert.equal(await page.locator('.day-columns button').count(), 7);
   await click('14 days');
+  assert.equal(await page.locator('.day-columns button').count(), 14);
   await field('Daily sales').fill('5');
   await see('225 kg left');
   await see('625 kg projected sales');

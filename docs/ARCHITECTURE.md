@@ -60,6 +60,8 @@ A write reads the current revision, validates the action and replaces the docume
 
 Every product may have prior.id and prior.values in integer base units covering daily totals immediately before its first receipt. Null marks a stockout. Zero is an observed day. A manager can replace this sequence with a matching prior ID or clear it. These numbers affect forecasting only. The price of the first receipt is a proxy for historical model features. The export leaves unknown prices blank. Store sales, checkout count, stock and revenue do not change.
 
+When the history is too short or recent stockouts exceed three, Flask returns an early rate from the latest one to seven completed in-stock days if available. The API validates this rate and can reproduce it locally. When no positive rate is available, a confirmed sale today can supply a provisional daily rate. Android restricts restored sessions to the origin selected at build time.
+
 The API returns an optional starter with the early daily pace, 14 demand values, a source and a sample count. Its per-batch earlyLeft is separate from model risk. Planning scenarios are computed in each client when there is no estimate or a manual rate is active. They use the same earliest-expiry-first allocation as the API. No scenario input is persisted.
 
 ## Decision rules

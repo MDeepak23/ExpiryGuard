@@ -378,16 +378,19 @@ function Forecasts({ s, open, reload }) {
   const lots = s.lots.filter((l) => l.sku === p.sku && l.days > 0);
   return (
     <>
-      <section className="panel">
-        <div className="row tools">
-          <h2>Demand outlook</h2>
-          <select aria-label="Forecast product" value={p.sku} onChange={(e) => select(e.target.value)}>
-            {s.products.map((p) => (
-              <option key={p.sku} value={p.sku}>
-                {p.name} · {p.sku}
-              </option>
-            ))}
-          </select>
+      <section className="forecast-workspace">
+        <div className="forecast-product">
+          <label>
+            <span>Product</span>
+            <select aria-label="Forecast product" value={p.sku} onChange={(e) => select(e.target.value)}>
+              {s.products.map((p) => (
+                <option key={p.sku} value={p.sku}>
+                  {p.name} · {p.sku}
+                </option>
+              ))}
+            </select>
+          </label>
+          <small className="forecast-version">ExpiryGuard 2.2</small>
         </div>
         <Deadline key={p.sku} lots={lots} product={p} open={open} s={s} reload={reload} />
       </section>
@@ -411,7 +414,7 @@ function Forecasts({ s, open, reload }) {
               >
                 <Product p={l.p} sub={l.lot + (l.extended ? ' · Long-range estimate' : '')} />
                 <b>
-                  {qty(l.risk, l.p)} · {rupees(l.projectedCost)}
+                  <span>{qty(l.risk, l.p)} at risk</span> · {rupees(l.projectedCost)}
                 </b>
                 <ArrowUpRight size={16} />
               </button>

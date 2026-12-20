@@ -22,6 +22,17 @@ class ModelTests(unittest.TestCase):
         self.assertFalse(forecast([], 7)["values"])
         self.assertFalse(forecast(rows(13), 7)["values"])
 
+    def test_short_history_and_zero_sales(self):
+        self.assertIsNone(forecast([], 14).get("early"))
+        self.assertEqual(forecast(rows(1), 14)["early"], {"count": 1, "rate": 7})
+        data = rows(3)
+        data[0].update(qty=0)
+        data[1].update(qty=900, censored=True)
+        self.assertEqual(forecast(data[:1], 14)["early"], {"count": 1, "rate": 0})
+        result = forecast(data, 14)
+        self.assertEqual(result["early"], {"count": 2, "rate": 3.5})
+        self.assertFalse(result["values"])
+
     def test_weekly_pattern(self):
         out = forecast(rows(), 7)
         self.assertEqual(out["model"], "Random forest")

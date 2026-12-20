@@ -119,10 +119,20 @@ extension _ForecastFlow on _Home {
         ? null
         : rows(plan!, 'results').where((r) => r['sku'] == p['sku']).firstOrNull;
     final f = result?['forecast'] as Json?;
-    final early = result?['starter'] as Json?;
     final lots = activeLots(data, p['sku']);
     final model = (f?['values'] as List?)?.isNotEmpty ?? false;
     final count = f?['observed'] ?? 0;
+    final early = f == null || model
+        ? null
+        : ((result?['starter'] as Json?) ?? earlyFromHistory(data, p, f));
+    final local = early == null
+        ? null
+        : simulateLots(
+            lots,
+            data['today'],
+            early['rate'],
+            soldToday: f?['soldToday'] ?? early['soldToday'] ?? 0,
+          );
     final rate = read('Daily sales');
     int? units;
     String? error;
@@ -147,7 +157,9 @@ extension _ForecastFlow on _Home {
       for (final (i, b) in lots.indexed)
         scenario
             ? view[i].left
-            : records[b['id']]?[model ? 'risk' : 'earlyLeft'],
+            : model
+            ? (records[b['id']]?['risk'])
+            : (records[b['id']]?['earlyLeft'] ?? local?[i].left),
     ];
     final stock = lots.fold<int>(0, (n, b) => n + (b['qty'] as int));
     final balance = balances.whereType<int>().fold<int>(0, (n, v) => n + v);
@@ -173,6 +185,8 @@ extension _ForecastFlow on _Home {
         ? 'Based on completed sales days. Today includes only remaining demand.'
         : early!['source'] == 'today'
         ? 'Today’s sales set the daily rate. Those units are already deducted.'
+        : early['rate'] == 0
+        ? 'No sales were recorded on the observed days. The estimate leaves all available stock at expiry. Try another rate below.'
         : "Based on ${early['count']} recent in-stock ${early['count'] == 1 ? 'day' : 'days'}. This estimate can change quickly.";
     void setRate(String text) => change(() {
       fields['Daily sales']!.text = text;
@@ -347,7 +361,7 @@ extension _ForecastFlow on _Home {
             Text("${b['lot']} · ${b['expiry']}", style: strong),
             smallGap,
             Text(
-              "${qty(b['qty'], p)} on hand · ${daysLeft(data['today'], b['expiry'])} selling days",
+              "${qty(b['qty'], p)} on hand · ${daysLeft(data['today'], b['expiry'])} selling ${daysLeft(data['today'], b['expiry']) == 1 ? 'day' : 'days'}",
               style: hint,
             ),
             Text('Target  ${qty(view[i].target, p)} / day', style: strong),
@@ -374,12 +388,15 @@ extension _ForecastFlow on _Home {
       ],
       if (f != null)
         panel([
-          Text('$count completed in-stock days', style: strong),
+          Text(
+            "$count completed in-stock ${count == 1 ? 'day' : 'days'}",
+            style: strong,
+          ),
           smallGap,
           LinearProgressIndicator(value: (count / 14).clamp(0.0, 1.0)),
           smallGap,
           Text(
-            "${f['stockouts14'] ?? 0} stockout days in the last 14. The model needs 14 in-stock days and at most 3 recent stockouts. Today counts after midnight in India.",
+            "${f['stockouts14'] ?? 0} stockout ${f['stockouts14'] == 1 ? 'day' : 'days'} in the last 14. The model needs 14 in-stock days and at most 3 recent stockouts. Today counts after midnight in India.",
             style: hint,
           ),
           if (data['supportsPrior'] == true &&

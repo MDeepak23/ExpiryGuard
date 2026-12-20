@@ -55,7 +55,7 @@ class ExpiryApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'ExpiryGuard 2.1',
+    title: 'ExpiryGuard 2.2',
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
@@ -114,13 +114,7 @@ class SignIn extends StatefulWidget {
 }
 
 class _SignIn extends State<SignIn> {
-  final server = TextEditingController(
-        text: const String.fromEnvironment(
-          'API_URL',
-          defaultValue: 'http://127.0.0.1:3030',
-        ),
-      ),
-      name = TextEditingController(text: 'staff'),
+  final name = TextEditingController(text: 'staff'),
       pass = TextEditingController();
   bool busy = false,
       remember = true,
@@ -138,7 +132,6 @@ class _SignIn extends State<SignIn> {
 
   @override
   void dispose() {
-    server.dispose();
     name.dispose();
     pass.dispose();
     current?.client.close();
@@ -158,7 +151,6 @@ class _SignIn extends State<SignIn> {
       return;
     }
     if (saved != null) {
-      server.text = saved.base;
       try {
         final state = await saved.call('store');
         if (!mounted) {
@@ -188,7 +180,7 @@ class _SignIn extends State<SignIn> {
       warning = null;
       retry = false;
     });
-    final api = StoreApi(server.text);
+    final api = StoreApi(storeOrigin);
     try {
       await api.login(name.text.trim(), pass.text);
       pass.clear();
@@ -291,19 +283,9 @@ class _SignIn extends State<SignIn> {
                   ],
                   gap,
                   TextField(
-                    controller: server,
-                    enabled: !busy && !restoring,
-                    autocorrect: false,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'Server URL',
-                      helperText:
-                          'Your store’s Render HTTPS address or local USB address.',
-                    ),
-                  ),
-                  gap,
-                  TextField(
                     controller: name,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.username],
                     enabled: !busy && !restoring,
                     autocorrect: false,
                     decoration: const InputDecoration(labelText: 'Username'),
@@ -311,6 +293,7 @@ class _SignIn extends State<SignIn> {
                   gap,
                   TextField(
                     controller: pass,
+                    autofillHints: const [AutofillHints.password],
                     enabled: !busy && !restoring,
                     obscureText: hide,
                     onSubmitted: (_) => enter(),
@@ -348,7 +331,7 @@ class _SignIn extends State<SignIn> {
                   if (busy) ...[
                     smallGap,
                     const Text(
-                      'A sleeping server can take about a minute to start.',
+                      'Connecting to the store can take up to a minute.',
                       style: hint,
                     ),
                   ],

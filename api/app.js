@@ -168,7 +168,9 @@ export async function createApp(opts = {}) {
     next();
   });
   app.use(express.json({ limit: '32kb' }));
-  app.get('/api/health', (_, res) => res.json({ ok: true, demo: isDemo, storage: db.mode }));
+  app.get('/api/health', (_, res) =>
+    res.json({ ok: true, demo: isDemo, storage: db.mode, version: '2.2.0' })
+  );
   app.post('/api/login', async (req, res) => {
     const id = req.ip,
       now = Date.now(),

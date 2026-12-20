@@ -18,3 +18,19 @@ export function allocation(lots, daily = null, soldToday = 0) {
     return { target, remaining: qty - take };
   });
 }
+
+// Used by the API and by the website during an upgrade from v2.
+// Cumulative rounding ensures that whole items are never counted twice.
+export function earlyPlan(recentRate, observed, soldToday = 0, engine = 'local') {
+  const useToday = soldToday > 0 && !recentRate;
+  const rate = useToday ? soldToday : recentRate;
+  if (!Number.isFinite(rate) || rate < 0) return null;
+  const cumulative = (n) => (n ? Math.round(rate * (n - 1) + Math.max(0, rate - soldToday)) : 0);
+  return {
+    source: useToday ? 'today' : 'recent',
+    count: Math.min(7, observed || 0),
+    engine: useToday ? 'today' : engine,
+    rate,
+    days: Array.from({ length: 14 }, (_, i) => cumulative(i + 1) - cumulative(i)),
+  };
+}

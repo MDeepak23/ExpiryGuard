@@ -3,6 +3,12 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
 
+// Set at build time. The production client never asks staff for an address.
+const storeOrigin = String.fromEnvironment(
+  'API_URL',
+  defaultValue: 'https://expiryguard-api-19x7.onrender.com',
+);
+
 typedef Json = Map<String, dynamic>;
 String requestId() {
   final rand = Random.secure();
@@ -67,7 +73,7 @@ class StoreApi {
   Future<Json> call(String path, [Json? data]) async {
     if (!valid) {
       throw const StoreError(
-        'Enter a valid HTTPS server URL or the USB address.',
+        'This build has an invalid store configuration. Contact your manager.',
       );
     }
     final uri = Uri.parse('$base/api/$path');
@@ -98,16 +104,14 @@ class StoreApi {
       return parsed;
     } on TimeoutException {
       throw const StoreError(
-        'The server is still waking up. Check your connection and retry.',
+        'The store is still starting. Check your connection and retry.',
       );
     } on http.ClientException {
       throw const StoreError(
         'Connection interrupted. Check your network and retry.',
       );
     } on FormatException {
-      throw const StoreError(
-        'The server is unavailable. Check the URL or retry in a minute.',
-      );
+      throw const StoreError('The store is unavailable. Retry in a minute.');
     }
   }
 

@@ -128,3 +128,27 @@ test('Litre history is stored in millilitres and 1 mL precision is retained', as
   assert.equal(sell(s, '0.001').total, 6);
   assert.equal(s.batches[0].qty, 4599);
 });
+
+test('One completed day supplies a usable early balance while orders stay gated', async () => {
+  const s = empty();
+  receive(s);
+  prior(s, ['4']);
+  const p = await outlook(s, now, process.env.TEST_ML_URL);
+  assert.equal(p.starter.engine, process.env.TEST_ML_URL ? 'service' : 'local');
+  assert.equal(p.starter.rate, 4000);
+  assert.equal(p.forecast.model, 'Early estimate');
+  assert.deepEqual(p.forecast.values, []);
+  assert.equal(p.batches[0].earlyLeft, 350000);
+  assert.equal(p.batches[0].risk, null);
+  assert.equal(p.reorder, null);
+  prior(s, ['0']);
+  const zero = await outlook(s, now, process.env.TEST_ML_URL);
+  assert.equal(zero.starter.engine, process.env.TEST_ML_URL ? 'service' : 'local');
+  assert.equal(zero.starter.rate, 0);
+  assert.equal(zero.batches[0].earlyLeft, 850000);
+  prior(s, [...Array(14).fill(2), null, null, null, null]);
+  const censored = await outlook(s, now, process.env.TEST_ML_URL);
+  assert.equal(censored.starter.engine, process.env.TEST_ML_URL ? 'service' : 'local');
+  assert.equal(censored.batches[0].earlyLeft, 600000);
+  assert.equal(censored.reorder, null);
+});

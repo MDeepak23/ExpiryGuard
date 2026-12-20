@@ -42,7 +42,7 @@ function Login({ enter }) {
   useEffect(() => {
     api('health')
       .then((r) => mode(r.demo))
-      .catch(() => fail('Start the local API and refresh this page.'));
+      .catch(() => fail('Cannot reach the store. Wait a minute and refresh this page.'));
   }, []);
   async function signIn(payload) {
     setBusy(true);
