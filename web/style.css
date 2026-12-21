@@ -2014,3 +2014,60 @@ input:read-only:not([type='checkbox'], [type='date']) {
     width: 100%;
   }
 }
+
+.price-trial-key,
+.price-threshold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 15px;
+  flex-wrap: wrap;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #eff5ff;
+  color: #184781;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.price-trial-key > div {
+  flex: 1 1 275px;
+}
+.price-trial-key span,
+.price-threshold span {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.price-trial-key button {
+  border-color: #bfd3ed;
+  color: #154479;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.price-threshold {
+  color: #254a40;
+  background: #f2f7f4;
+  display: block;
+}
+.price-discount {
+  text-align: left;
+}
+.price-trial-value {
+  display: block;
+  color: #174f98;
+  font-size: 12px;
+  font-weight: 650;
+  margin-top: 5px;
+}
+.price-discount .price-trial-value {
+  font-size: 11px;
+}
+.price-baseline-note {
+  font-size: 12px;
+  color: #405d55;
+  line-height: 1.45;
+}
+.price-auto.link {
+  font-size: 12px;
+  margin-left: 6px;
+}

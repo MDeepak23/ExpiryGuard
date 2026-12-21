@@ -1,6 +1,50 @@
 import { useEffect, useState } from 'react';
-import { api, qty, rupees, pretty } from './shared.jsx';
+import { api, qty, rupees, pretty, mult } from './shared.jsx';
 import { ArrowRight, CheckCircle2, LockKeyhole, SlidersHorizontal, TrendingUp } from 'lucide-react';
+
+// Keep unverified demand increases out of the store estimate. Use the same
+// read-only calculation as the editable comparison for the optional second line.
+const trialLift = 10;
+function usePriceExample(data, busy) {
+  const [sample, setSample] = useState(null);
+  useEffect(() => {
+    const current = data?.rows.find((o) => o.percent === data.active);
+    if (
+      !current ||
+      busy ||
+      data.manualLift ||
+      data.measured ||
+      data.example ||
+      current.sold === 0 ||
+      current.left === 0
+    )
+      return;
+    let valid = true;
+    api('pricing', { batchId: data.batchId, minimum: data.minimum, daily: data.daily, lift: trialLift })
+      .then((v) => {
+        if (
+          valid &&
+          v.rev === data.rev &&
+          v.today === data.today &&
+          v.batchId === data.batchId &&
+          v.active === data.active &&
+          v.lift === trialLift &&
+          v.rows.some((o) => o.percent === v.active && o.sold === current.sold) &&
+          v.rows.some((o) => o.sold !== current.sold)
+        ) {
+          setSample({ forData: data, rows: v.rows });
+        }
+      })
+      .catch(() => {
+        // The baseline and the editable input still work when an example is unavailable.
+        if (valid) setSample(null);
+      });
+    return () => {
+      valid = false;
+    };
+  }, [data, busy]);
+  return !busy && sample?.forData === data ? sample.rows : null;
+}
 
 const blank = { minimum: '', daily: '', lift: '' };
 export default function Pricing({ b, run, busy }) {
@@ -49,6 +93,7 @@ export default function Pricing({ b, run, busy }) {
     pick(null);
     again((n) => n + 1);
   }
+  const sample = usePriceExample(data, waiting || !!error);
   if (!data)
     return error ? (
       <div role="alert" className="note warning">
@@ -76,6 +121,35 @@ export default function Pricing({ b, run, busy }) {
       : q(Math.abs(extra)) + (extra > 0 ? ' more' : ' fewer') + ' than current price';
   const canChange = !waiting && !busy && !error && !row.blocked && row.price !== d.price;
   const cost = d.cost;
+  const needed =
+    active.profit > 0 && row.price < d.price && row.unitProfit > 0
+      ? Math.ceil((active.profit * mult(b.p)) / row.unitProfit)
+      : null;
+  const trial = (percent, field) => {
+    const value = sample?.find((o) => o.percent === percent)?.[field];
+    if (value == null) return null;
+    return (
+      <span
+        className="price-trial-value"
+        aria-label={'What-if ' + field + ' ' + (field === 'profit' ? rupees(value) : q(value))}
+      >
+        {field === 'profit' ? rupees(value) : q(value)}
+      </span>
+    );
+  };
+  const flat = d.rows.every((o) => o.sold === active.sold);
+  const reason =
+    active.sold === 0
+      ? 'Your baseline is zero. Enter daily sales to test a positive rate.'
+      : active.left === 0 && flat
+        ? 'Projected sales already cover all available stock.'
+        : !d.measured && !d.manualLift && flat
+          ? 'Too few days at different prices. The forecast stays at ' +
+            q(active.sold) +
+            ' for each discount.'
+          : null;
+  const context = d.manualLift ? 'What-if scenario' : d.source;
+
   return (
     <section className="price-lab" aria-label="Price optimizer">
       <div className="price-stats">
@@ -159,10 +233,10 @@ export default function Pricing({ b, run, busy }) {
         </div>
       )}
       <div className="basis-price">
-        <b>{d.source}</b>
+        <b>{context}</b>
         {' · '}
         {d.manualLift
-          ? 'Scenario with ' + d.lift + '% extra demand per 5% off.'
+          ? d.lift + '% extra demand per 5% off. This is your assumption.'
           : d.measured
             ? 'Estimated ' +
               d.lift +
@@ -171,8 +245,31 @@ export default function Pricing({ b, run, busy }) {
               ' regular and ' +
               d.measured.discounted +
               ' discounted days. Other factors can affect sales.'
-            : 'Too few comparable days. No extra sales assumed. Enter a percentage to try a scenario.'}
+            : d.example
+              ? 'Enter daily sales to replace this example with your own rate.'
+              : reason || 'No measured increase yet. Enter a percentage to try a scenario.'}
+        {(d.manualLift || d.measured) && reason && ' ' + reason}
+        {d.manualLift && (
+          <button
+            className="link price-auto"
+            onClick={() => edit('lift', '')}
+            disabled={busy || waiting}
+          >
+            Use automatic estimate
+          </button>
+        )}
       </div>
+      {sample && (
+        <div className="price-trial-key">
+          <div>
+            <b>What if demand rises {trialLift}% for every 5% off?</b>
+            <span>Blue figures show this example. The first line is your current estimate.</span>
+          </div>
+          <button className="outline" disabled={busy} onClick={() => edit('lift', String(trialLift))}>
+            Try {trialLift}% example
+          </button>
+        </div>
+      )}
       <div className="price-compare" aria-busy={waiting} aria-label="Projected results before expiry">
         <div className="price-head">
           {['Discount', 'Price', 'Margin', 'Projected sales', 'Left', 'Gross profit'].map((label) => (
@@ -192,27 +289,58 @@ export default function Pricing({ b, run, busy }) {
             onClick={() => pick(o.percent)}
             disabled={busy}
           >
-            <b>
-              {o.percent}%
-              {o.blocked ? (
-                <LockKeyhole size={14} aria-label="Blocked" />
-              ) : o.percent === d.active ? (
-                <em>Live</em>
-              ) : d.suggestion === o.percent ? (
-                <CheckCircle2 size={15} aria-label="Suggested" />
-              ) : null}
-            </b>
+            <span className="price-discount">
+              <b>
+                {o.percent}%
+                {o.blocked ? (
+                  <LockKeyhole size={14} aria-label="Blocked" />
+                ) : o.percent === d.active ? (
+                  <em>Live</em>
+                ) : d.suggestion === o.percent ? (
+                  <CheckCircle2 size={15} aria-label="Suggested" />
+                ) : null}
+              </b>
+              {sample && <span className="price-trial-value">What if</span>}
+            </span>
             <span data-label="Price">{rupees(o.price)}</span>
             <span data-label="Margin">{o.margin}%</span>
-            <span data-label="Projected sales">{q(o.sold)}</span>
-            <strong data-label="Left">{q(o.left)}</strong>
-            <span data-label="Gross profit">{rupees(o.profit)}</span>
+            <span data-label="Projected sales">
+              {q(o.sold)}
+              {trial(o.percent, 'sold')}
+            </span>
+            <strong data-label="Left">
+              {q(o.left)}
+              {trial(o.percent, 'left')}
+            </strong>
+            <span data-label="Gross profit">
+              {rupees(o.profit)}
+              {trial(o.percent, 'profit')}
+            </span>
           </button>
         ))}
       </div>
+      {sample && (
+        <small className="price-baseline-note">
+          The recommendation and totals below use the first line. Choose Try {trialLift}% example to
+          explore the blue figures.
+        </small>
+      )}
       <div className="price-action" aria-live="polite">
         <span>
-          {waiting ? 'Updating…' : error ? 'Correct the inputs to update the comparison.' : d.advice}
+          {waiting ? (
+            'Updating…'
+          ) : error ? (
+            'Correct the inputs to update the comparison.'
+          ) : d.manualLift ? (
+            <>
+              <b>Scenario · </b>
+              <span>{d.advice}</span>
+            </>
+          ) : reason && !d.measured && !d.example ? (
+            'There is too little evidence to recommend a discount based on extra sales.'
+          ) : (
+            d.advice
+          )}
         </span>
         {d.suggestion != null && row.percent !== d.suggestion && (
           <button onClick={() => pick(d.suggestion)} className="link">
@@ -246,6 +374,16 @@ export default function Pricing({ b, run, busy }) {
           ))}
         </div>
       </div>
+      {needed != null && !row.blocked && (
+        <div className="price-threshold">
+          <b>Match current gross profit</b>
+          <span>
+            At {rupees(row.price)}, you would need about {q(needed)} in sales to earn{' '}
+            {rupees(active.profit)} before write-offs.
+            {needed > d.qty ? ' This exceeds the stock on hand.' : ''}
+          </span>
+        </div>
+      )}
       <small>
         Actual sales at {rupees(row.price)} over this lot’s history · {q(row.actual.sold)} sold ·{' '}
         {rupees(row.actual.revenue)} revenue
