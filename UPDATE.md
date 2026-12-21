@@ -1,16 +1,16 @@
-# ExpiryGuard 2.2 • Upgrade the existing store
+# ExpiryGuard 2.3 • Upgrade the existing store
 
-This release builds on the supplied versions 2.0 and 2.1 for MDeepak23/ExpiryGuard. Compare any newer edits before replacing files. This release uses the same MongoDB inventory document. No migration or new hosting project is required. The Android app is a separately installed, development-signed ARM64 test build.
+This release builds on the supplied version 2.2 for MDeepak23/ExpiryGuard. Compare any newer edits before replacing files. This release uses the same MongoDB inventory document. No migration or new hosting project is required. The Android app is a separately installed, development-signed ARM64 test build.
 
 ## Update in this order
 
 1. **Atlas and Render.** Back up your store. If the database password has been shared, change it in MongoDB Atlas under Database Access. In Render, open ExpiryGuard-api → Environment. In MONGO_URI replace the password with the new URL-encoded value. Keep the same host and database. Preserve MONGO_DB if you already set it, both store passwords and WEB_ORIGIN. Use a database account that can read, write and create the session index in this database. Keep DEMO unset or 0. Save and deploy the change.
-2. **GitHub.** Use the existing [repository](https://github.com/MDeepak23/ExpiryGuard). If you made later edits, compare first. Extract ExpiryGuard-2.2-Update.zip. In the root of the master branch, choose Add file → Upload files and drag the extracted contents, including the folders, together. Check for api/plan.js, ml/model.py, web/Deadline.jsx, web/style.css and mobile/lib/service.dart. The existing Dockerfile stays at the root beside package.json. Commit once to master, or merge a reviewed branch. Keep the existing files outside the update. Never upload the APK, credentials, local data or ZIP itself.
-3. **Render.** Wait for the same commit to go Live. If needed use Manual Deploy → Deploy latest commit. The existing Docker service runs Express and Python together. Check [API health](https://expiryguard-api-19x7.onrender.com/api/health). Expect version 2.2.0, ok true, demo false and storage MongoDB. A request to the bare domain can say Cannot GET /. Show the health endpoint instead. A sleeping service can take time to respond.
-4. **Vercel.** Check that the production build of the same commit is Ready. Keep the repository root, npm run build and dist as in vercel.json. PUBLIC_API_ORIGIN is the Render origin below, with no /api suffix. If you change it, save it for Production and redeploy. Use the existing project. Open [the production site](https://expiry-guard-one.vercel.app) and press Ctrl+F5. Open Forecasts and check for the ExpiryGuard 2.2 label beside the product picker on desktop. If you still see the old page, compare the production commit and build directory. Check your existing records before entering any new stock.
-5. **Android.** Open ExpiryGuard-2.2.apk on an ARM64 phone running Android 7 or later. It appears as ExpiryGuard 2.2 (com.expiryguard.companion). The old icon can stay. Open the new icon. Sign in with your store username and password. The Render address is built in. The signing key for 2.1 was unavailable, so this app installs alongside it. A previous version's session may expire on upgrade. If an earlier API is running the new app limits the cart to one batch. Deploy both services to use every feature.
+2. **GitHub.** Use the existing [repository](https://github.com/MDeepak23/ExpiryGuard). If you made later edits, compare first. Extract ExpiryGuard-2.3-Update.zip. In the root of the master branch, choose Add file → Upload files and drag the extracted contents, including the folders, together. Check for api/pricing.js, web/Pricing.jsx, web/style.css and mobile/lib/pricing.dart. The existing Dockerfile stays at the root beside package.json. Commit once to master, or merge a reviewed branch. Keep the existing files outside the update. Never upload the APK, credentials, local data or ZIP itself.
+3. **Render.** Wait for the same commit to go Live. If needed use Manual Deploy → Deploy latest commit. The existing Docker service runs Express and Python together. Check [API health](https://expiryguard-api-19x7.onrender.com/api/health). Expect version 2.3.0, ok true, demo false and storage MongoDB. A request to the bare domain can say Cannot GET /. Show the health endpoint instead. A sleeping service can take time to respond.
+4. **Vercel.** Check that the production build of the same commit is Ready. Keep the repository root, npm run build and dist as in vercel.json. PUBLIC_API_ORIGIN is the Render origin below, with no /api suffix. If you change it, save it for Production and redeploy. Use the existing project. Open [the production site](https://expiry-guard-one.vercel.app) and press Ctrl+F5. Open Forecasts and check for the ExpiryGuard 2.3 label beside the product picker on desktop. If you still see the old page, compare the production commit and build directory. Check your existing records before entering any new stock.
+5. **Android.** Open ExpiryGuard-2.3.apk on an ARM64 phone running Android 7 or later. It appears as ExpiryGuard 2.3 (com.expiryguard.companion). The supplied 2.2 and 2.3 packages have the same application ID and signing certificate. Use Android’s Update option. A build you signed yourself may use a different key. Sign in as a manager and open Forecasts. The public server address is built in. The mobile pricing button appears only when the backend advertises support.
 
-If you prefer Git, extract ExpiryGuard-2.2-Source.zip and copy the contents of its ExpiryGuard folder into an up-to-date working copy, preserving existing .git and private local files. Review git status and git diff. Commit only the intended changes. The smaller Update archive and the complete Source archive are alternatives. The source also includes the historical test evidence and the offline sample label.
+If you prefer Git, extract ExpiryGuard-2.3-Source.zip and copy the contents of its ExpiryGuard folder into an up-to-date working copy, preserving existing .git and private local files. Review git status and git diff. Commit only the intended changes. The smaller Update archive and the complete Source archive are alternatives. The source also includes the historical test evidence and the offline sample label.
 
 | Setting | Where | Value |
 | --- | --- | --- |
@@ -19,6 +19,32 @@ If you prefer Git, extract ExpiryGuard-2.2-Source.zip and copy the contents of i
 | API_URL | Android build, mobile/lib/service.dart | https://expiryguard-api-19x7.onrender.com |
 | MONGO_URI | Render only | Your private Atlas URI |
 | STAFF_PASSWORD and MANAGER_PASSWORD | Render only | Two different private store passwords |
+
+## Compare discounts
+
+1. On the website, sign in as a manager and open Inventory → Review for a sellable batch. On Android use Forecasts → select the product → Stock at expiry → Price optimizer.
+2. Check the lot, remaining stock, original price, current price, unit cost and actual sales since this price began. The target is the pace needed to clear the lot and any earlier batches before expiry.
+3. Keep the initial minimum gross margin of 10% or enter your own. The server checks this limit when you approve the price and remembers it for that lot. A price below cost is always blocked. A 0% discount restores the original price.
+4. Leave daily sales empty for the forecast, or enter your own rate from now at the current price. Enter an optional percentage for extra demand per five discount points. On mobile tap Compare prices. The website updates automatically. These inputs are temporary and do not create sales.
+5. Select any row to see the estimated revenue, gross profit on sold units and result if leftovers are discarded at cost. The suggested option prioritizes clearance within the margin limit. It may earn less than another option. Only approve a change if you accept that trade-off.
+6. Click Approve price on the website. On Android tap Review price and Confirm price. Stock stays unchanged until checkout or a recorded write-off. Refresh the other device. If a sale or another change occurred during review, open a fresh comparison.
+7. After real checkouts, open Reports → Price change results on the website. Each period stops at the next change. The stock balance includes write-offs. The gross profit column covers sold units only. The comparison view also shows totals for the selected selling price across the entire lot.
+
+### Example for B001
+
+Suppose 25 pieces remain, cost is ₹20, price is ₹25 and three selling days remain. Assume seven sales per day at the current price and 10% extra demand per five discount points. These are example assumptions.
+
+| Discount | Price | Margin | Estimated sold | Left | Gross profit | After discarding leftovers |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0% | ₹25.00 | 20% | 21 | 4 | ₹105.00 | ₹25.00 |
+| 5% | ₹23.75 | 15.79% | 23 | 2 | ₹86.25 | ₹46.25 |
+| 10% | ₹22.50 | 11.11% | 25 | 0 | ₹62.50 | ₹62.50 |
+| 15% | ₹21.25 | 5.88% | 25 | 0 | ₹31.25 | ₹31.25 |
+| 20% | ₹20.00 | 0% | 25 | 0 | ₹0.00 | ₹0.00 |
+
+The 10% minimum blocks the final two rows. In this example 10% off is the smallest discount projected to clear the lot. A real checkout of three pieces at 5% off records ₹71.25 revenue and ₹11.25 gross profit, leaving 22 pieces. This sale affects only its confirmed batch.
+
+With too little comparable price history, the automatic comparison assumes no extra demand. A new lot without history shows an example until sales are available or a daily rate is supplied. Earlier sales totals can improve the quantity forecast. The discount comparison needs verified prices and single-lot, in-stock days. Observed differences may have other causes. All projections are estimates.
 
 ## Confirm the forecast
 
@@ -69,4 +95,4 @@ The sales trend is daily rupee revenue across products. Select a bar to inspect 
 
 ## Verification
 
-Read [results/v2.2-verification.txt](results/v2.2-verification.txt) for test scope. The local demos use sample data. For the React build run npm ci and npm run build. Run npm test, npm run test:e2e with Playwright Chromium installed, and python -m unittest discover -s ml with the requirements installed. Use a disposable TEST_MONGO_URI for database tests and TEST_ML_URL for the forecasting service tests. See [mobile instructions](mobile/README.md) for Flutter. Keep test services separate from your live store.
+Read [results/v2.3-verification.txt](results/v2.3-verification.txt) for test scope. The local demos use sample data. For the React build run npm ci and npm run build. Run npm test, npm run test:e2e with Playwright Chromium installed, and python -m unittest discover -s ml with the requirements installed. Use a disposable TEST_MONGO_URI for database tests and TEST_ML_URL for the forecasting service tests. See [mobile instructions](mobile/README.md) for Flutter. Keep test services separate from your live store.

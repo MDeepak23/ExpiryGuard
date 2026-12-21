@@ -121,10 +121,21 @@ export function project(s, p, today, f) {
       starter.rate,
       sold
     );
+  // Demand available to a batch, before capping it at its current quantity.
+  // Earlier FEFO allocations must not be counted twice in the pricing view.
+  let used = 0;
   const batches = lots.map((b, i) => {
     const left = days(today, b.expiry),
       extended = left > 90 && tail != null,
       risk = left <= values.length ? stock[i].qty : extended ? (tail[i].remaining ?? 0) : null;
+    const cumulativeDemand = starter
+      ? Math.round(starter.rate * (left - 1) + Math.max(0, starter.rate - sold))
+      : !values.length
+        ? null
+        : values.slice(0, left).reduce((v, q) => v + q, 0) +
+          (extended ? Math.round((left - 90) * f.recentRate) : 0);
+    const availableDemand = cumulativeDemand === null ? null : Math.max(0, cumulativeDemand - used);
+    used += b.qty - (risk ?? earlyLots?.[i].remaining ?? b.qty);
     const offered = risk > 0 && left <= 7 ? (left <= 1 ? 20 : left <= 2 ? 15 : left <= 4 ? 10 : 5) : 0;
     let suggestion = 0,
       blocked = false;
@@ -138,6 +149,7 @@ export function project(s, p, today, f) {
     return {
       id: b.id,
       risk,
+      availableDemand,
       extended,
       days: left,
       target: targets[i].target,

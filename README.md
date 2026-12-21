@@ -1,12 +1,16 @@
-# ExpiryGuard 2.2
+# ExpiryGuard 2.3
 
-Start with [UPDATE.md](UPDATE.md) to update an existing Render, Vercel and MongoDB Atlas deployment. For a new deployment, see [docs/CLOUD.md](docs/CLOUD.md). The Android installer is a separate download called ExpiryGuard-2.2.apk. See [mobile/README.md](mobile/README.md) to rebuild it.
+Start with [UPDATE.md](UPDATE.md) to update an existing Render, Vercel and MongoDB Atlas deployment. For a new deployment, see [docs/CLOUD.md](docs/CLOUD.md). The Android installer is a separate download called ExpiryGuard-2.3.apk. See [mobile/README.md](mobile/README.md) to rebuild it.
 
 This single-store prototype shares an Express and Mongoose API between Flutter and React. It tracks packaged and loose goods by batch. Version 2 adds a camera-assisted cart, exact batch checks, optional Android sign-in restoration, daily sales targets, editable scenarios and estimates beyond 90 days. The local demo includes synthetic records and prebuilt browser files.
 
-Read the [version 2.2 verification record](results/v2.2-verification.txt) for current test results. ExpiryGuard-Guide.pdf and other earlier test files are historical. The sample label is still usable.
+Read the [version 2.3 verification record](results/v2.3-verification.txt) for current test results. ExpiryGuard-Guide.pdf and other earlier test files are historical. The sample label is still usable.
 
-## What changed in 2.2
+## Price optimizer in 2.3
+
+A manager can open a batch in Inventory on the website or use Forecasts → Stock at expiry → Price optimizer on the phone. Compare the original price, current price, unit cost, projected sales and stock remaining at expiry for five levels of discount. Check margin and the effect of discarding leftovers before you approve a price. See [the worked example](UPDATE.md#compare-discounts) and Reports → Price change results on the website for the actual outcome.
+
+## Forecast changes in 2.2
 
 - The website and phone show the same green summary, cumulative demand, pace options and remaining quantity per batch. Check the same SKU in both clients. With one in-stock day and zero sales, the estimate leaves all current stock.
 - The Android app uses the public Render origin configured in mobile/lib/service.dart. Sign in with a store username and password. The server field has been removed.

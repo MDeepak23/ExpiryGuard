@@ -2,7 +2,7 @@
 
 ## Existing store
 
-The development-signed Android 7+ ARM64 APK always uses https://expiryguard-api-19x7.onrender.com. Install it as ExpiryGuard 2.2 and sign in with a store username and password. Use the same SKU on the web and phone. Compare stock and forecasts without recording a test sale against real inventory.
+The development-signed Android 7+ ARM64 APK always uses https://expiryguard-api-19x7.onrender.com. Install it as ExpiryGuard 2.3 and sign in with a store username and password. Use the same SKU on the web and phone. Compare stock and forecasts without recording a test sale against real inventory.
 
 ## Isolated USB demonstration
 

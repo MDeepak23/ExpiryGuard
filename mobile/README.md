@@ -1,5 +1,7 @@
 # ExpiryGuard store companion
 
+In 2.3 a manager can open Forecasts → Stock at expiry → Price optimizer. Compare prices, select a discount, then review and confirm the change. The new button requires the 2.3 API.
+
 See ../UPDATE.md for the Android test build, and ../docs/DEVICE-TEST.md for the USB demo. Use Flutter 3.44.4 / Dart 3.12.2, Android SDK 36, NDK 28.2.13676358, CMake 3.22.1 and JDK 21 for the matching source build. Android minSdk is 24.
 
 ```sh

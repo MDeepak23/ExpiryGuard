@@ -9,6 +9,7 @@ import 'inventory.dart';
 part 'home.dart';
 part 'checkout.dart';
 part 'forecast.dart';
+part 'pricing.dart';
 
 const green = Color(0xff11604a),
     ink = Color(0xff103c34),
@@ -55,7 +56,7 @@ class ExpiryApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'ExpiryGuard 2.2',
+    title: 'ExpiryGuard 2.3',
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(

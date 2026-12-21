@@ -88,4 +88,39 @@ if (process.env.TEST_MONGO_URI)
     const ledger = await svc.req('export/ledger', owner);
     assert.equal(ledger.match(/"sale"/g)?.length, 1);
     assert.match(ledger, /"0.25","L"/);
+    // Forecast history includes imported days, but these have no recorded selling price.
+    const batchId = batch.event.batchId;
+    const preview = await svc.req('pricing', owner, { batchId });
+    assert.equal(preview.measured, null);
+    assert.equal(preview.rows[0].left, 500);
+    await svc.req(
+      'actions/price',
+      owner,
+      {
+        batchId,
+        percent: 10,
+        minimum: 13.5,
+        expectedRev: preview.rev,
+        expectedDay: preview.today,
+        requestId: randomUUID(),
+      },
+      201
+    );
+    const updated = await svc.req('quote', phone, item);
+    assert.equal(updated.total, 1350);
+    await svc.req(
+      'actions/sale',
+      phone,
+      { ...item, requestId: randomUUID(), confirmation: updated.confirmation },
+      201
+    );
+    await svc.stop();
+    svc = await start();
+    const actual = await svc.req('pricing', owner, { batchId });
+    assert.equal(actual.qty, 750);
+    assert.equal(actual.minimum, 13.5);
+    assert.equal(actual.active, 10);
+    assert.deepEqual(actual.current, { since: '2026-12-19', sold: 250, revenue: 1350, profit: 350 });
+    assert.deepEqual(actual.rows[0].actual, { sold: 250, revenue: 1500 });
+    assert.deepEqual(actual.rows[2].actual, { sold: 250, revenue: 1350 });
   });

@@ -1,3 +1,4 @@
+import Pricing from './Pricing.jsx';
 import { unitNames } from '../api/units.js';
 import { useState, useRef, useEffect } from 'react';
 import { X, ArrowRight, ShoppingBasket } from 'lucide-react';
@@ -270,93 +271,60 @@ function Order({ s, run, busy, product }) {
   );
 }
 function Batch({ b, s, run, busy, open }) {
-  const [pct, setPct] = useState(b.suggestion || 5),
-    [waste, setWaste] = useState(false);
-  const after = Math.round((b.list * (100 - pct)) / 100),
-    below = after < b.cost;
+  const [waste, setWaste] = useState(false);
+  const showPricing = s.manager && b.days > 0;
   return (
     <div className="stack">
       <div className="row">
         <Product p={b.p} sub={'Lot ' + b.lot} />
         <Tag b={b} />
       </div>
-      <div className="two">
-        {[
-          ['On hand', qty(b.qty, b.p)],
-          ['Expiry', pretty(b.expiry)],
-          ['Cost / ' + b.p.unit, rupees(b.cost)],
-          ['Current / ' + b.p.unit, rupees(b.rate)],
-        ].map(([label, v]) => (
-          <div key={label}>
-            <small>{label}</small>
-            <b>{v}</b>
-          </div>
-        ))}
-      </div>
-      {b.days <= 0 ? (
-        <div className="note warning">
-          Blocked at checkout. Separate this lot and record disposal when completed.
-        </div>
+      {showPricing ? (
+        <Pricing b={b} run={run} busy={busy} />
       ) : (
         <>
-          <div className="note">
-            {b.risk != null ? (
-              <>
-                <b>{qty(b.risk, b.p)} projected surplus</b>
-                <small>
-                  Demand allocated to this lot is {qty(b.qty - b.risk, b.p)} over {b.days} selling days.{' '}
-                  {b.p.plan.forecast.model}.{' '}
-                  {b.extended && 'Days after day 90 use the latest seven observed days as an estimate.'}
-                </small>
-              </>
-            ) : (
-              <span>
-                {b.p.plan?.forecast.reason ||
-                  'Open Forecasts to see the daily target or try a sales rate.'}
-              </span>
-            )}
+          <div className="two">
+            {[
+              ['On hand', qty(b.qty, b.p)],
+              ['Expiry', pretty(b.expiry)],
+              ['Cost / ' + b.p.unit, rupees(b.cost)],
+              ['Current / ' + b.p.unit, rupees(b.rate)],
+            ].map(([label, v]) => (
+              <div key={label}>
+                <small>{label}</small>
+                <b>{v}</b>
+              </div>
+            ))}
           </div>
-          <button className="primary" onClick={() => open('checkout', { b })}>
-            <ShoppingBasket size={18} /> Sell this lot
-          </button>
-          {s.manager && (
-            <>
-              <h3>Manager pricing</h3>
-              <small>
-                {b.blocked
-                  ? 'Suggested ' + b.offered + '% would be below cost.'
-                  : b.suggestion
-                    ? 'Suggested markdown is ' + b.suggestion + '% based on surplus and days left.'
-                    : 'No further markdown suggested.'}{' '}
-                Original price {rupees(b.list)}.
-              </small>
-              <div className="toggle">
-                {[0, 5, 10, 15, 20].map((n) => (
-                  <button key={n} className={n === pct ? 'on' : ''} onClick={() => setPct(n)}>
-                    {n}%
-                  </button>
-                ))}
-              </div>
-              <div className="row">
-                <span>
-                  New price <b>{rupees(after)}</b>
-                </span>
-                <span>Margin {rupees(after - b.cost)}</span>
-              </div>
-              {below ? (
-                <div className="note warning">Below cost. This discount is blocked.</div>
+          {b.days <= 0 ? (
+            <div className="note warning">
+              Blocked at checkout. Separate this lot and record disposal when completed.
+            </div>
+          ) : (
+            <div className="note">
+              {(b.risk ?? b.earlyLeft) != null ? (
+                <>
+                  <b>{qty(b.risk ?? b.earlyLeft, b.p)} left at expiry</b>
+                  <small>
+                    {qty(b.qty - (b.risk ?? b.earlyLeft), b.p)} projected sales before expiry ·{' '}
+                    {b.p.plan?.forecast.model}
+                  </small>
+                </>
               ) : (
-                <button
-                  className="outline"
-                  disabled={busy || after === b.rate}
-                  onClick={() => run('price', { batchId: b.id, percent: pct })}
-                >
-                  Approve price
-                </button>
+                'Open Forecasts to test a daily sales rate.'
               )}
-            </>
+            </div>
           )}
         </>
+      )}
+      {b.days > 0 && (
+        <button
+          className={showPricing ? 'outline' : 'primary'}
+          disabled={busy}
+          onClick={() => open('checkout', { b })}
+        >
+          <ShoppingBasket size={18} /> Sell this lot
+        </button>
       )}
       {s.manager && (
         <>
@@ -436,6 +404,7 @@ export function Modal({ modal, s, open, close, finish }) {
   const props = { ...modal, s, run, busy, review, open };
   return (
     <dialog
+      className={mode === 'batch' && s.manager && modal.b?.days > 0 ? 'optimizer-dialog' : ''}
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();

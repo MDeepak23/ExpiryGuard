@@ -120,9 +120,21 @@ export function quoteCart(s, items, today) {
   return { sales, total, confirmation: hash([today, sales.map((q) => q.confirmation)]) };
 }
 
+export const priceSteps = [0, 5, 10, 15, 20];
+export function marginFloor(value) {
+  check(
+    ['number', 'string'].includes(typeof value) &&
+      /^\d{1,3}(\.\d{1,2})?$/.test(String(value)) &&
+      +value <= 100,
+    'Enter a minimum gross margin from 0 to 100%.'
+  );
+  return Math.round(+value * 100);
+}
+export const priceAt = (b, percent) => Math.round((b.list * (100 - percent)) / 100);
+export const meetsFloor = (rate, cost, bps) => (rate - cost) * 10000 >= rate * bps;
 export function discounted(b, percent) {
-  check([0, 5, 10, 15, 20].includes(percent), 'Choose a permitted percentage.');
-  const r = Math.round((b.list * (100 - percent)) / 100);
+  check(priceSteps.includes(percent), 'Choose a permitted percentage.');
+  const r = priceAt(b, percent);
   check(r >= b.cost, 'Below cost. This discount is blocked.', 409);
   return r;
 }
@@ -268,7 +280,20 @@ export function apply(s, kind, x, user, today) {
   } else if (kind === 'price') {
     const b = batch(s, x.batchId);
     check(live(b, today), 'Only sellable lots can be repriced.', 409);
+    if (x.expectedRev !== undefined || x.expectedDay !== undefined) {
+      check(
+        x.expectedRev === s.rev && x.expectedDay === today,
+        'Stock or pricing changed. Reopen this lot before approving.',
+        409
+      );
+    }
     const rate = discounted(b, x.percent);
+    const floor = x.minimum == null ? (b.marginBps ?? 0) : marginFloor(x.minimum);
+    check(meetsFloor(rate, b.cost, floor), 'Below your minimum gross margin.', 409);
+    b.marginBps = floor;
+    b.markdown = x.percent;
+    e.minimum = floor / 100;
+    e.qtyAtChange = b.qty;
     Object.assign(e, {
       sku: b.sku,
       batchId: b.id,

@@ -377,6 +377,31 @@ extension _ForecastFlow on _Home {
               "${qty(b['qty'] - balances[i]!, p)} projected sales before expiry",
               style: hint,
             ),
+            if (data['role'] == 'manager' &&
+                data['supportsPricing'] == true) ...[
+              smallGap,
+              OutlinedButton.icon(
+                icon: const Icon(Icons.sell_outlined),
+                label: const Text('Price optimizer'),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final updated = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => PriceOptimizer(widget.api, b['id']),
+                          ),
+                        );
+                        if (mounted && updated == true) {
+                          await work(() async {
+                            await reload();
+                            if (mounted) {
+                              change(() => message = 'Price change saved');
+                            }
+                          });
+                        }
+                      },
+              ),
+            ],
             if (!scenario && model && records[b['id']]?['extended'] == true)
               const Text(
                 'Beyond day 90, the estimate uses the average of the last seven in-stock days.',
