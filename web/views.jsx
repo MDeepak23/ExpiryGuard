@@ -390,7 +390,7 @@ function Forecasts({ s, open, reload }) {
               ))}
             </select>
           </label>
-          <small className="forecast-version">ExpiryGuard 2.2</small>
+          <small className="forecast-version">ExpiryGuard 2.3</small>
         </div>
         <Deadline key={p.sku} lots={lots} product={p} open={open} s={s} reload={reload} />
       </section>
@@ -490,6 +490,81 @@ function Orders({ s, open }) {
     </>
   );
 }
+function PriceLog({ s }) {
+  const byId = new Map(s.batches.map((b) => [b.id, b]));
+  const periods = [],
+    active = new Map(),
+    stock = new Map();
+  for (const e of s.events) {
+    if (e.kind === 'receive') stock.set(e.batchId, e.qty);
+    if (e.kind === 'price') {
+      const b = byId.get(e.batchId);
+      if (!b) continue;
+      const before = active.get(b.id);
+      if (before) before.ended = true;
+      const row = {
+        e,
+        b,
+        sold: 0,
+        revenue: 0,
+        profit: 0,
+        left: e.qtyAtChange ?? stock.get(b.id) ?? b.received,
+      };
+      periods.push(row);
+      active.set(b.id, row);
+    }
+    if (e.kind !== 'sale' && e.kind !== 'waste') continue;
+    const lines = e.kind === 'sale' ? e.lines : [{ id: e.batchId, qty: e.qty }];
+    for (const l of lines) {
+      const b = byId.get(l.id);
+      if (!b) continue;
+      stock.set(b.id, (stock.get(b.id) ?? b.received) - l.qty);
+      const row = active.get(b.id);
+      if (!row) continue;
+      row.left -= l.qty;
+      if (e.kind === 'sale') {
+        row.sold += l.qty;
+        row.revenue += l.value;
+        row.profit += l.value - Math.round((l.qty * b.cost) / mult(s.product(b.sku)));
+      }
+    }
+  }
+  if (!periods.length) return null;
+  return (
+    <section className="panel price-log">
+      <h2>Price change results</h2>
+      <p>
+        Each row counts confirmed sales until the next price change or today. Stock left also reflects
+        write-offs. Gross profit covers sold units only.
+      </p>
+      <Table
+        headers={['Product · Lot', 'Applied', 'Price', 'Sold', 'Revenue', 'Gross profit', 'Stock left']}
+      >
+        {periods.reverse().map(({ e, b, sold, revenue, profit, left, ended }) => {
+          const p = s.product(b.sku);
+          return (
+            <tr key={e.id}>
+              <td>
+                {p.name} · {b.lot}
+              </td>
+              <td>
+                {pretty(e.day)} ·{' '}
+                {ended ? 'Ended' : left === 0 ? 'Depleted' : b.expiry <= s.today ? 'Expired' : 'Current'}
+              </td>
+              <td>
+                {rupees(e.rate)} · {e.percent}% off
+              </td>
+              <td>{qty(sold, p)}</td>
+              <td>{rupees(revenue)}</td>
+              <td>{rupees(profit)}</td>
+              <td>{qty(left, p)}</td>
+            </tr>
+          );
+        })}
+      </Table>
+    </section>
+  );
+}
 function Reports({ s, download }) {
   const sales = s.events.filter((e) => e.kind === 'sale'),
     waste = s.events.filter((e) => e.kind === 'waste');
@@ -517,6 +592,7 @@ function Reports({ s, download }) {
         ]}
       />
       <Trend s={s} />
+      {s.manager && <PriceLog s={s} />}
       <section className="panel">
         <div className="row tools">
           <h2>Activity log</h2>

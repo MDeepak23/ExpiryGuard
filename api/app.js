@@ -17,6 +17,7 @@ import {
 } from './rules.js';
 import { storage } from './storage.js';
 import { demo } from './demo.js';
+import { priceReview } from './pricing.js';
 import { planner, history } from './plan.js';
 const derive = promisify(scrypt);
 const sessionKey = (token) => createHash('sha256').update(token).digest('hex');
@@ -169,7 +170,7 @@ export async function createApp(opts = {}) {
   });
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/health', (_, res) =>
-    res.json({ ok: true, demo: isDemo, storage: db.mode, version: '2.2.0' })
+    res.json({ ok: true, demo: isDemo, storage: db.mode, version: '2.3.0' })
   );
   app.post('/api/login', async (req, res) => {
     const id = req.ip,
@@ -262,10 +263,15 @@ export async function createApp(opts = {}) {
       mode: db.mode,
       supportsCart: true,
       supportsPrior: true,
+      supportsPricing: true,
       role: req.user.role,
     });
   });
   app.get('/api/plan', async (req, res) => res.json(await predict(await db.read(), today())));
+  app.post('/api/pricing', async (req, res) => {
+    check(req.user.role === 'manager', 'Manager approval required.', 403);
+    res.json(await priceReview(await db.read(), today(), req.body || {}, predict));
+  });
   app.post('/api/cart/quote', async (req, res) => {
     res.json(quoteCart(await db.read(), req.body?.items, today()));
   });

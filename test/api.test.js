@@ -71,6 +71,24 @@ test('HTTP integration · ' + (settings.uri ? 'MongoDB' : 'memory'), async (t) =
     assert.equal((await request('store', null, manager)).data.batches.length, 1);
   });
   const batchId = (await request('store', null, manager)).data.batches[0].id;
+  await t.test(
+    'Manager price preview is read-only and approval validates minimum and revision',
+    async () => {
+      assert.equal((await request('pricing', { batchId }, staff)).status, 403);
+      const preview = await request('pricing', { batchId, daily: 1, lift: 10 }, manager);
+      assert.equal(preview.status, 200);
+      assert.equal(preview.data.rows.length, 5);
+      const payload = { batchId, percent: 5, expectedDay: day, expectedRev: preview.data.rev };
+      for (const extra of [{ minimum: 20 }, { minimum: 1, expectedRev: 0 }]) {
+        assert.equal(
+          (await request('actions/price', { ...payload, ...extra, requestId: randomUUID() }, manager))
+            .status,
+          409
+        );
+      }
+      assert.equal((await request('store', null, manager)).data.rev, preview.data.rev);
+    }
+  );
   await t.test('Manager-only pricing, ordering, disposal and export', async () => {
     for (const kind of ['order', 'price', 'cancel', 'waste'])
       assert.equal((await request('actions/' + kind, { requestId: randomUUID() }, staff)).status, 403);

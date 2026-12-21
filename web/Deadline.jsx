@@ -255,11 +255,11 @@ export default function Deadline({ product: p, lots, s, open, reload }) {
                 {manual && original[i] != null && (
                   <small>Base estimate · {piece(original[i])} left</small>
                 )}
-                {b.blocked || b.suggestion > 0 ? (
-                  <small>
-                    {b.blocked ? 'Markdown below cost' : 'Review ' + b.suggestion + '% markdown'}
-                  </small>
-                ) : null}
+                {s.manager && (
+                  <button className="link price-link" onClick={() => open('batch', { b })}>
+                    Price optimizer <ArrowUpRight size={15} />
+                  </button>
+                )}
               </article>
             ))}
           </div>
