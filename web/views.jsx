@@ -1,3 +1,4 @@
+import Deadline from './Deadline.jsx';
 import { useState } from 'react';
 import {
   Package,
@@ -109,7 +110,7 @@ function Quick({ s, go, open }) {
           </div>
           {urgent.map((l) => (
             <button key={l.id} className="pick" onClick={() => open('batch', { b: l })}>
-              <Product p={l.p} sub={l.lot} />
+              <Product p={l.p} sub={l.lot + (l.extended ? ' · Long-range estimate' : '')} />
               <span>{qty(l.qty, l.p)}</span>
               <Tag b={l} />
               <ChevronRight size={16} />
@@ -123,6 +124,10 @@ function Quick({ s, go, open }) {
   );
 }
 function Trend({ s }) {
+  const [selected, select] = useState('');
+  const chosen = s.trend.find((d) => d.day === selected) || s.trend.at(-1);
+  const sales = s.events.filter((e) => e.kind === 'sale' && e.day === chosen.day);
+  const peak = s.trend.reduce((best, r) => (r.value >= best.value ? r : best));
   const max = Math.max(100, ...s.trend.map((r) => r.value));
   return (
     <section className="panel">
@@ -132,16 +137,51 @@ function Trend({ s }) {
       </div>
       <div className="bars">
         {s.trend.map(({ day, value }, i) => (
-          <div key={day} title={pretty(day) + ' · ' + rupees(value)}>
+          <div
+            key={day}
+            title={pretty(day) + ' · ' + rupees(value)}
+            role="button"
+            tabIndex={0}
+            aria-label={pretty(day) + ' revenue ' + rupees(value)}
+            aria-pressed={chosen.day === day}
+            onClick={() => select(day)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                select(day);
+              }
+            }}
+          >
             <div style={{ height: (value ? (100 * value) / max : 0) + '%' }} />
             <small>{i % 3 === 0 ? shortDate(day) : ''}</small>
           </div>
         ))}
       </div>
-      <small>
-        {s.demo ? 'Includes simulated history. ' : ''}Peak daily sales{' '}
-        {rupees(Math.max(...s.trend.map((v) => v.value)))}.
-      </small>
+      <div className="revenue" aria-live="polite">
+        <b>
+          {shortDate(chosen.day)} · {rupees(chosen.value)} revenue
+        </b>
+        <small>
+          {s.demo ? 'Includes simulated history. ' : ''}Peak revenue {rupees(peak.value)} on{' '}
+          {shortDate(peak.day)}. Select a bar to inspect a day.
+        </small>
+        {!!sales.length && (
+          <details key={chosen.day}>
+            <summary>
+              View {sales.length} sale {sales.length === 1 ? 'line' : 'lines'}
+            </summary>
+            {sales.map((e) => (
+              <div key={e.id} className="row">
+                <div>
+                  {s.product(e.sku)?.name} · {qty(e.qty, s.product(e.sku))}
+                  <small>Lot {e.lines.map((l) => l.lot).join(', ')}</small>
+                </div>
+                <b>{rupees(e.total)}</b>
+              </div>
+            ))}
+          </details>
+        )}
+      </div>
     </section>
   );
 }
@@ -155,7 +195,7 @@ function Summary({ s, go, open }) {
         items={[
           [
             Package,
-            'Stock on hand',
+            'Batches on hand',
             s.lots.length,
             s.products.length + ' products · all batches',
             'mint',
@@ -181,7 +221,13 @@ function Summary({ s, go, open }) {
             TrendingDown,
             'Cost at risk',
             !s.plan ? '…' : s.lots.some((l) => l.risk != null) ? rupees(cost, 0) : '—',
-            s.plan ? risk.length + ' lots with surplus' : 'Calculating forecast',
+            s.plan
+              ? !s.lots.some((l) => l.risk != null)
+                ? 'View daily sales scenarios'
+                : risk.length +
+                  ' lots with surplus' +
+                  (risk.some((l) => l.extended) ? ' · includes estimates' : '')
+              : 'Calculating forecast',
             'violet',
             () => go('Forecasts'),
           ],
@@ -298,7 +344,15 @@ function Lots({ s, open, alerts, filter, setFilter }) {
               <Tag b={l} />
             </td>
             <td>{rupees(l.rate)}</td>
-            <td>{qty(l.risk, l.p)}</td>
+            <td>
+              {l.risk != null
+                ? qty(l.risk, l.p)
+                : l.earlyLeft != null
+                  ? qty(l.earlyLeft, l.p) + ' · early'
+                  : l.days > 0 && l.target != null
+                    ? qty(l.target, l.p) + '/day target'
+                    : '—'}
+            </td>
             <td>
               <button className="link" aria-label={'Review ' + l.lot}>
                 Review <ChevronRight size={15} />
@@ -317,127 +371,55 @@ function Lots({ s, open, alerts, filter, setFilter }) {
     </section>
   );
 }
-function Forecasts({ s, open }) {
+function Forecasts({ s, open, reload }) {
   const [selected, select] = useState(s.products[0]?.sku);
-  const p = s.product(selected) || s.products[0],
-    a = p?.plan,
-    f = a?.forecast;
+  const p = s.product(selected) || s.products[0];
   if (!p) return empty;
-  const max = Math.max(1, ...(f?.values || [])),
-    lots = s.lots.filter((l) => l.sku === p.sku && l.days > 0),
-    v = f?.validation;
+  const lots = s.lots.filter((l) => l.sku === p.sku && l.days > 0);
   return (
     <>
-      <section className="panel">
-        <div className="row tools">
-          <h2>Demand outlook</h2>
-          <select aria-label="Forecast product" value={p.sku} onChange={(e) => select(e.target.value)}>
-            {s.products.map((p) => (
-              <option key={p.sku} value={p.sku}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+      <section className="forecast-workspace">
+        <div className="forecast-product">
+          <label>
+            <span>Product</span>
+            <select aria-label="Forecast product" value={p.sku} onChange={(e) => select(e.target.value)}>
+              {s.products.map((p) => (
+                <option key={p.sku} value={p.sku}>
+                  {p.name} · {p.sku}
+                </option>
+              ))}
+            </select>
+          </label>
+          <small className="forecast-version">ExpiryGuard 2.3</small>
         </div>
-        {!f ? (
-          <p>Calculating demand…</p>
-        ) : (
-          <>
-            <div className="row tools">
-              <b>
-                {f.model} · {f.observed} observed days
-              </b>
-              <span className="badge">Next order · {qty(a.reorder, p)}</span>
-            </div>
-            {f.values.length ? (
-              <>
-                <div className="bars forecast">
-                  {f.values.map((q, i) => (
-                    <div key={i} title={qty(q, p)}>
-                      <div style={{ height: (100 * q) / max + '%' }}>
-                        <em>{val(q, p)}</em>
-                      </div>
-                      <small>{i === 0 ? 'Today' : '+' + i + 'd'}</small>
-                    </div>
-                  ))}
-                </div>
-                <small>
-                  Remaining demand in {p.unit}. Today excludes quantities already sold.{' '}
-                  {a.before > 0 ? 'Possible shortfall before delivery is ' + qty(a.before, p) + '.' : ''}
-                </small>
-              </>
-            ) : (
-              <p>{f.reason}</p>
-            )}
-            {v && (
-              <div className="note">
-                <b>Validation over {v.count} observed days</b>
-                <br />
-                Mean absolute error in {p.unit} · Moving average {(v.average.mae / mult(p)).toFixed(2)} ·
-                Random forest {(v.forest.mae / mult(p)).toFixed(2)}
-                <br />
-                WAPE · Moving average {v.average.wape == null ? '—' : v.average.wape + '%'} · Random
-                forest {v.forest.wape == null ? '—' : v.forest.wape + '%'}
-              </div>
-            )}
-          </>
-        )}
-        <h3>Allocation by expiry</h3>
-        {lots.length
-          ? lots.map((b) => (
-              <div className="row shipment" key={b.id}>
-                <div>
-                  <b>
-                    {b.lot} · {pretty(b.expiry)}
-                  </b>
-                  <small>
-                    {qty(b.qty, p)} on hand · {qty(b.risk == null ? null : b.qty - b.risk, p)} forecast
-                    sales
-                  </small>
-                </div>
-                <div>
-                  <b>{qty(b.risk, p)} at risk</b>
-                  <small>
-                    {b.blocked
-                      ? 'Markdown below cost'
-                      : b.suggestion
-                        ? 'Review ' + b.suggestion + '% markdown'
-                        : 'No new markdown'}
-                  </small>
-                </div>
-                <button className="link" onClick={() => open('batch', { b })}>
-                  Review
-                </button>
-              </div>
-            ))
-          : empty}
-        <small className="foot">
-          Surplus is the stock left at each expiry after assigning demand once, earliest expiry first.
-          Batches beyond 90 days have no estimate.
-        </small>
+        <Deadline key={p.sku} lots={lots} product={p} open={open} s={s} reload={reload} />
       </section>
       <section className="panel">
         <h2>Products with projected surplus</h2>
-        {!s.lots.some((l) => l.risk > 0)
-          ? empty
-          : s.lots
-              .filter((l) => l.risk > 0)
-              .map((l) => (
-                <button
-                  className="row shipment jump"
-                  key={l.id}
-                  onClick={() => {
-                    select(l.sku);
-                    scrollTo(0, 0);
-                  }}
-                >
-                  <Product p={l.p} sub={l.lot} />
-                  <b>
-                    {qty(l.risk, l.p)} · {rupees(l.projectedCost)}
-                  </b>
-                  <ArrowUpRight size={16} />
-                </button>
-              ))}
+        {!s.lots.some((l) => l.risk > 0) ? (
+          <div className="empty">
+            No model-based surplus to review. Planning scenarios and early estimates stay separate.
+          </div>
+        ) : (
+          s.lots
+            .filter((l) => l.risk > 0)
+            .map((l) => (
+              <button
+                className="row shipment jump"
+                key={l.id}
+                onClick={() => {
+                  select(l.sku);
+                  scrollTo(0, 0);
+                }}
+              >
+                <Product p={l.p} sub={l.lot + (l.extended ? ' · Long-range estimate' : '')} />
+                <b>
+                  <span>{qty(l.risk, l.p)} at risk</span> · {rupees(l.projectedCost)}
+                </b>
+                <ArrowUpRight size={16} />
+              </button>
+            ))
+        )}
       </section>
     </>
   );
@@ -508,9 +490,88 @@ function Orders({ s, open }) {
     </>
   );
 }
+function PriceLog({ s }) {
+  const byId = new Map(s.batches.map((b) => [b.id, b]));
+  const periods = [],
+    active = new Map(),
+    stock = new Map();
+  for (const e of s.events) {
+    if (e.kind === 'receive') stock.set(e.batchId, e.qty);
+    if (e.kind === 'price') {
+      const b = byId.get(e.batchId);
+      if (!b) continue;
+      const before = active.get(b.id);
+      if (before) before.ended = true;
+      const row = {
+        e,
+        b,
+        sold: 0,
+        revenue: 0,
+        profit: 0,
+        left: e.qtyAtChange ?? stock.get(b.id) ?? b.received,
+      };
+      periods.push(row);
+      active.set(b.id, row);
+    }
+    if (e.kind !== 'sale' && e.kind !== 'waste') continue;
+    const lines = e.kind === 'sale' ? e.lines : [{ id: e.batchId, qty: e.qty }];
+    for (const l of lines) {
+      const b = byId.get(l.id);
+      if (!b) continue;
+      stock.set(b.id, (stock.get(b.id) ?? b.received) - l.qty);
+      const row = active.get(b.id);
+      if (!row) continue;
+      row.left -= l.qty;
+      if (e.kind === 'sale') {
+        row.sold += l.qty;
+        row.revenue += l.value;
+        row.profit += l.value - Math.round((l.qty * b.cost) / mult(s.product(b.sku)));
+      }
+    }
+  }
+  if (!periods.length) return null;
+  return (
+    <section className="panel price-log">
+      <h2>Price change results</h2>
+      <p>
+        Each row counts confirmed sales until the next price change or today. Stock left also reflects
+        write-offs. Gross profit covers sold units only.
+      </p>
+      <Table
+        headers={['Product · Lot', 'Applied', 'Price', 'Sold', 'Revenue', 'Gross profit', 'Stock left']}
+      >
+        {periods.reverse().map(({ e, b, sold, revenue, profit, left, ended }) => {
+          const p = s.product(b.sku);
+          return (
+            <tr key={e.id}>
+              <td>
+                {p.name} · {b.lot}
+              </td>
+              <td>
+                {pretty(e.day)} ·{' '}
+                {ended ? 'Ended' : left === 0 ? 'Depleted' : b.expiry <= s.today ? 'Expired' : 'Current'}
+              </td>
+              <td>
+                {rupees(e.rate)} · {e.percent}% off
+              </td>
+              <td>{qty(sold, p)}</td>
+              <td>{rupees(revenue)}</td>
+              <td>{rupees(profit)}</td>
+              <td>{qty(left, p)}</td>
+            </tr>
+          );
+        })}
+      </Table>
+    </section>
+  );
+}
 function Reports({ s, download }) {
   const sales = s.events.filter((e) => e.kind === 'sale'),
     waste = s.events.filter((e) => e.kind === 'waste');
+  const receipts = new Set(sales.map((e) => e.receiptId || e.id)).size;
+  const stockouts = new Set(
+    sales.filter((e) => e.soldOut).map((e) => (e.receiptId || e.id) + ':' + e.sku)
+  ).size;
   const revenue = sum(sales, (e) => e.total),
     loss = sum(waste, (e) => e.cost),
     margin = revenue - loss - sum(sales, (e) => e.cost);
@@ -518,19 +579,20 @@ function Reports({ s, download }) {
     <>
       <Metrics
         items={[
-          [Wallet, 'Recorded sales', rupees(revenue), sales.length + ' checkouts', 'mint'],
+          [
+            Wallet,
+            'Recorded sales',
+            rupees(revenue),
+            receipts + (receipts === 1 ? ' checkout' : ' checkouts'),
+            'mint',
+          ],
           [Trash2, 'Waste at cost', rupees(loss), waste.length + ' write-offs', 'rose'],
           [IndianRupee, 'Contribution', rupees(margin), 'After goods and waste', 'violet'],
-          [
-            ShoppingBag,
-            'Stockouts',
-            sales.filter((e) => e.soldOut).length,
-            'Sales depleting a SKU',
-            'orange',
-          ],
+          [ShoppingBag, 'Stockouts', stockouts, 'Sales depleting a SKU', 'orange'],
         ]}
       />
       <Trend s={s} />
+      {s.manager && <PriceLog s={s} />}
       <section className="panel">
         <div className="row tools">
           <h2>Activity log</h2>
@@ -558,7 +620,7 @@ function Reports({ s, download }) {
                 <td>{e.actor}</td>
                 <td style={{ textTransform: 'capitalize' }}>{e.kind}</td>
                 <td>{s.product(e.sku).name}</td>
-                <td>{qty(e.qty, s.product(e.sku))}</td>
+                <td>{e.qty == null ? '—' : qty(e.qty, s.product(e.sku))}</td>
                 <td>
                   {e.kind === 'price'
                     ? e.percent + '% · ' + rupees(e.rate)

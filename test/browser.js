@@ -60,6 +60,7 @@ try {
   log('Demand allocated once across milk batches');
   await next('Inventory');
   await click('Review EG-107A');
+  await click('5%');
   await see('Below cost. This discount is blocked.');
   await click('Close');
   await click('Review EG-106A');

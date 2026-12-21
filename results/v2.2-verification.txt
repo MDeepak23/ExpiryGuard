@@ -1,0 +1,106 @@
+ExpiryGuard 2.2 verification, 20 December 2026
+Linux test environment, isolated MongoDB on loopback, local Python forecast service
+No production Atlas data, Render deployment or Vercel settings were accessed by the tests.
+No physical Android phone or Windows laptop was used for this release.
+Earlier test records in results/ describe previous releases only.
+
+39 Node test runner cases passed including nested checks, 0 failed or skipped.
+12 Python tests passed. 18 Flutter tests passed. Flutter analysis found no issues.
+Browser runs used Chromium at desktop and phone sizes. The cross-client test used the Dart HTTP client.
+The release-variant APK is signed with an Android development key for device testing.
+APK v2 signature verified with apksigner. The native ABI is arm64-v8a.
+Application ID com.expiryguard.companion, version 2.2.0 (2004), Android API 24 minimum, target 36.
+The embedded public origin is https://expiryguard-api-19x7.onrender.com
+SHA-256  e913845d8ce1daf8b8bb41cd373eb51701c0910b2f58dac3cf3903534c084f57
+
+Highlights from the test run
+test_constant_uses_baseline (test_model.ModelTests.test_constant_uses_baseline) ... ok
+test_http_forecast (test_model.ModelTests.test_http_forecast) ... ok
+test_invalid_payloads (test_model.ModelTests.test_invalid_payloads) ... ok
+test_no_history (test_model.ModelTests.test_no_history) ... ok
+test_short_history_and_zero_sales (test_model.ModelTests.test_short_history_and_zero_sales) ... ok
+test_stockout_omitted (test_model.ModelTests.test_stockout_omitted) ... ok
+test_uses_past_only (test_model.ModelTests.test_uses_past_only) ... ok
+test_weekly_pattern (test_model.ModelTests.test_weekly_pattern) ... ok
+test_zero_denominator (test_model.ModelTests.test_zero_denominator) ... ok
+test_expired_lot_skipped (test_model.PolicyTests.test_expired_lot_skipped) ... ok
+test_paired_demand_and_conservation (test_model.PolicyTests.test_paired_demand_and_conservation) ... ok
+test_projection_honors_expiry (test_model.PolicyTests.test_projection_honors_expiry) ... ok
+  ✔ Unauthenticated or incorrect login fails
+  ✔ Staff receipt appears once in manager inventory
+  ✔ Manager-only pricing, ordering, disposal and export
+  ✔ Only one of eight concurrent last-stock purchases succeeds
+  ✔ Order cancellation and CSV formula neutralization
+  ✔ Logout invalidates session
+✔ HTTP integration · MongoDB
+✔ File demo survives restart
+✔ Flask to Express forecasting
+✔ Rice, 125 days, a scenario stays separate from real sales and the forecast
+✔ Only managers can add or replace past totals. Stockouts are distinct from 0
+✔ Early pace uses the first checkout without counting the purchase twice
+✔ All eight units use exact stock and per-unit prices, including 250 mL from 1.25 L
+✔ Litre history is stored in millilitres and 1 mL precision is retained
+✔ One completed day supplies a usable early balance while orders stay gated
+✔ 100 packets, 5 days, 12 per day
+✔ ₹39 minus 5% falls below ₹38 cost
+✔ First blocked day starts at Indian midnight
+✔ Date parsing rejects impossible or unverified dates
+✔ FEFO crosses two lots and respects a chosen lot
+✔ A physical lot cannot borrow units from another lot
+✔ Fractional kg stored in grams and charged in paise
+✔ Request replay is idempotent and collisions are rejected
+✔ Price changes require manager and invalidate old quotes
+✔ Disposal is separate from sales and cannot exceed stock
+✔ Open order covers shortages and can only be received once
+✔ No double counting of demand between lots or after a sale
+✔ New or censored products get date-only alerts
+✔ Stockout flag is retained on zero stock days
+✔ ML outage switches to local moving average
+✔ Litres, past sales and reports survive an API restart with MongoDB
+✔ Unseen barcode creates a new SKU with 19,000 pieces and no artificial history
+✔ Long expiry uses the forecast once then extends at the last seven in-stock days’ mean
+✔ Long range, expired and overlapping lots never double count demand or apply a new forecast to earlier lots
+✔ A missing product, unrelated batch, changed label, expired or empty batch cannot sell
+✔ Review and cancel do nothing. Confirm and retry take three from only the scanned batch
+✔ A stale cart never commits the first item alone. A confirmed cart retries once
+✔ Live-style MongoDB restart, sign-out, cross-account refresh, cart and receipt total
+✔ An empty web selection uses FEFO only without a printed label
+PASS Manager sign-in and stock overview
+PASS Demand allocated once across milk batches
+PASS Below-cost markdown rejected and expired lot written off
+PASS Loose stock, manager markdown, quote confirmation and sale
+PASS Plan and receive new order
+PASS FEFO checkout spanning two verified lots
+PASS Three CSV downloads
+PASS 390×844 browser layout, navigation and staff restrictions
+PASS Dart client: 1.25 kg received, 0.50 kg sold, retry deduplicated, 750 g left.
+PASS Refresh shows Dart client lot in React
+PASS No uncaught page exceptions
+PASS 360px browser, 132 selling days, scenario 0/100/150 pieces, no changes to stock or sales.
+PASS One receipt with two sale lines counts as one checkout and ₹40.00 revenue.
+PASS 125-day plan, manager past sales, 14-day forecast and 360px layout. All units selectable. 1.25 L minus 0.25 L = 1 L. Sale ₹15.
+PASS One-day sales, 18 kg on hand and 14 kg left. Two zero-sales lots leave 25 + 50 pieces. Legacy API and 360px layout verified.
+Isolated sample check. PASS  EGDEMO01 / EG271   1.25 kg in, 0.50 kg sold for INR 25, 0.75 kg left.
+PASS · Standalone demo home, login, forecast, checkout, duplicate retry and persisted quantity.
+
+Flutter test output
+00:00 +0: loading test/update_test.dart
+00:00 +0: test/update_test.dart: Store sign-in exposes only credentials, never an address
+00:00 +1: test/update_test.dart: Store sign-in exposes only credentials, never an address
+00:00 +2: test/update_test.dart: Store sign-in exposes only credentials, never an address
+00:00 +3: test/update_test.dart: Store sign-in exposes only credentials, never an address
+00:00 +4: test/update_test.dart: Store sign-in exposes only credentials, never an address
+00:01 +5: test/update_test.dart: Store sign-in exposes only credentials, never an address
+00:01 +6: test/mobile_test.dart: Receive needs verification and checkout hides blocked lots
+00:01 +7: test/mobile_test.dart: Receive needs verification and checkout hides blocked lots
+00:01 +8: test/mobile_test.dart: Receive needs verification and checkout hides blocked lots
+00:01 +9: test/mobile_test.dart: Receive needs verification and checkout hides blocked lots
+00:01 +10: test/mobile_test.dart: Receive needs verification and checkout hides blocked lots
+00:02 +11: test/update_test.dart: A manager can replace a planning scenario with real past litres
+00:02 +12: test/update_test.dart: Lookup keys use both SKU and lot, even when two products share the printed lot
+00:02 +13: test/update_test.dart: Basket reconciles repeat scans and prevents over-selling
+00:02 +14: test/update_test.dart: April 30 has 132 selling days. Scenario and target work with zero history
+00:02 +15: test/update_test.dart: Scan, remove, cancel and confirm a physical batch
+00:03 +16: test/update_test.dart: Forecast works for a new product on a narrow phone
+00:03 +17: test/update_test.dart: Device persists only the store address and bearer token, then clears on sign-out
+00:03 +18: All tests passed!

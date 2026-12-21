@@ -1,4 +1,14 @@
-# Verification record
+# Verification for version 2.3
+
+See [the current test record](../results/v2.3-verification.txt) and [APK checksum](../results/v2.3-apk.sha256). The following sections document earlier releases and rerun commands. The emulator and camera evidence below is historical. Test the new installer on a physical phone separately.
+
+The price checks cover margin limits, expiry allocation, alternate price assumptions, a MongoDB restart after a discounted sale, and two consecutive discounts through sell-out in Chromium. Flutter widget tests cover mobile confirmation and blocking. Device installation and production services require separate verification.
+
+For version 2.3, run `npm ci`, `npm run build`, `npm test` and `npm run test:e2e` with Playwright Chromium available. TEST_ML_URL can point to an isolated running Flask service. Use only an isolated disposable local MongoDB instance for TEST_MONGO_URI. The early-browser.js test starts its own memory store, checks one completed day, zero sales, scenario reset and an older API response. From ml run `python -m unittest test_model.py` with requirements installed. From mobile run `flutter analyze` and `flutter test`.
+
+# Verification record for the original release
+
+For version 2, see [the new test record](../results/v2-verification.txt) and [the upgrade steps](../UPDATE.md). The historical table and original results below describe the earlier build.
 
 Automated runs were performed in a Linux workspace on 19 December 2026, India time. Test data is synthetic. The external forecast experiment is documented separately. Each pass applies to the recorded version and conditions.
 

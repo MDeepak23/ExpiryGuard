@@ -12,9 +12,10 @@ class LabelReading {
 
   factory LabelReading.parse(String source) {
     final raw = source.toUpperCase();
-    final lot = RegExp(
+    final lots = RegExp(
       r'\b(?:BATCH|LOT)(?:[ ]*(?:NO\.?|ID))?[ ]*[:#.-]?[ ]*([A-Z0-9][A-Z0-9./_-]{0,39})\b',
-    ).firstMatch(raw)?.group(1);
+    ).allMatches(raw).map((m) => m[1]!).where((s) => s != 'NO' && s != 'ID').toSet();
+    final lot = lots.length == 1 ? lots.single : null;
     final matches = RegExp(
       r'\b(?:EXPIRY|EXPIRATION|EXP|USE\s*BY|BEST\s*BEFORE|BBE?)\b[ .:#-]*(?:DATE[ .:#-]*)?(\d{1,4})[/.-](\d{1,2})[/.-](\d{1,4})\b',
     ).allMatches(raw);

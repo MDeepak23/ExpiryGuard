@@ -1,5 +1,6 @@
+import { factor, stepSize } from '../api/units.js';
 import { Milk, Apple, Wheat, CupSoda, Package, IceCreamBowl, Egg } from 'lucide-react';
-export const mult = (p) => (p.unit === 'kg' ? 1000 : 1);
+export const mult = factor;
 export const val = (q, p) => q / mult(p);
 export const qty = (q, p) =>
   q == null ? '—' : val(q, p).toLocaleString('en-IN', { maximumFractionDigits: 3 }) + ' ' + p.unit;
@@ -8,7 +9,7 @@ export const rupees = (v, n = 2) =>
 export const pretty = (day, fmt = { day: 'numeric', month: 'short', year: 'numeric' }) =>
   new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...fmt });
 export const shift = (d, n) => new Date(Date.parse(d) + 86400000 * n).toISOString().slice(0, 10);
-export const step = (p) => (p?.unit === 'kg' ? 0.001 : 1);
+export const step = stepSize;
 export const token = () => JSON.parse(sessionStorage.getItem('eg') || 'null');
 export const shortDate = (d) => pretty(d, { day: 'numeric', month: 'short' });
 export const uid = () =>

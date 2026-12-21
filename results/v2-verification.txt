@@ -1,0 +1,145 @@
+ExpiryGuard 2.0.0   |   19 December 2026   |   Linux workspace
+Source baseline MDeepak23/ExpiryGuard • master 4b2a3ac
+Tests used synthetic inventories, local MongoDB and local services. No connection to the owner's Atlas database, production login or change to their deployments was required.
+Test runners reported 32 Node tests (including nested group counts), 11 Python tests and 12 Flutter tests. Browser journeys, the HTTP cart check, the standalone demo and package checks are separate.
+Flutter tests inject camera readings and a device storage channel. A human should still test the new camera, token restoration, Back, logout and live connection on a physical Android phone. No physical laptop or phone was used here. The ARM64 APK is a development-signed test build.
+An additional Android 11 x86_64 software emulator attempt was inconclusive. Android System UI stopped responding and the package service became unavailable during installation. A full native checkout, Android Keystore restoration and an optical camera scan on the new APK remain unverified. The checkout image in the guide is rendered by the Flutter widget test harness with sample data.
+
+ARCHIVE AND UPGRADE CHECKS
+PASS Extracted patch applied to the baseline matches the complete project.
+PASS · Standalone demo home, login, forecast, checkout, duplicate retry and persisted quantity.
+PASS Offline npm ci and npm run build produced the packaged web and standalone bundles.
+PASS Cloud build picked up the Render URL from PUBLIC_API_ORIGIN.
+No issues found! (ran in 1.9s)
+00:03 +12: All tests passed!
+PASS Seeded a disposable local MongoDB database with the original API.
+PASS Started the extracted cloud launcher locally, verified CORS and forecast service health. The same lot ID, date and 19,000 units were preserved. Daily target 144, no artificial sales.
+PASS Restarted the new API against the same test database. Session and inventory survived, then signed out.
+
+ANDROID INSTALLER
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: name='com.expiryguard.store' versionCode='2002' versionName='2.0.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'24'
+targetSdkVersion:'36'
+application-label:'ExpiryGuard 2'
+launchable-activity: name='com.expiryguard.expiry_guard.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a'
+The two scans show different expiry dates. Scan the product again.
+https://expiryguard-api-19x7.onrender.com
+Scan to sell
+Stay signed in for up to 8 hours
+Forecasts
+Forecasts need 14 completed in-stock days and at most 3 stockouts in the last 14 days. Today counts after midnight in India.
+5c7aaf2f81b4532b740f5de2eae1d16016e9497714c034cc0c009aa1ebee37af  ExpiryGuard-2.apk
+
+FLUTTER
+Analyzing mobile...                                             
+No issues found! (ran in 1.9s)
+
+00:00 +0: loading mobile/test/update_test.dart
+00:00 +0: mobile/test/update_test.dart: Lookup keys use both SKU and lot, even when two products share the printed lot
+00:00 +1: mobile/test/update_test.dart: Basket reconciles repeat scans and prevents over-selling
+00:00 +2: mobile/test/update_test.dart: April 30 has 132 selling days. Scenario and target work with zero history
+00:00 +3: mobile/test/update_test.dart: Scan, remove, cancel and confirm a physical batch
+00:00 +4: mobile/test/update_test.dart: Scan, remove, cancel and confirm a physical batch
+00:00 +5: mobile/test/update_test.dart: Scan, remove, cancel and confirm a physical batch
+00:00 +6: mobile/test/update_test.dart: Scan, remove, cancel and confirm a physical batch
+00:00 +7: mobile/test/update_test.dart: Scan, remove, cancel and confirm a physical batch
+00:01 +8: mobile/test/update_test.dart: Scan, remove, cancel and confirm a physical batch
+00:03 +9: mobile/test/update_test.dart: Scan, remove, cancel and confirm a physical batch
+00:03 +10: mobile/test/update_test.dart: Forecast works for a new product on a narrow phone
+00:03 +11: mobile/test/update_test.dart: Device persists only the store address and bearer token, then clears on sign-out
+00:03 +12: All tests passed!
+
+DART CLIENT TO DEMO API
+PASS Mobile Dart cart, real HTTP. Remove and quote preserved stock. One receipt for ₹60, KIT01 at 18,999, FIRST at 18. Repeating the confirmation kept these balances.
+
+NODE, ML AND BROWSER OUTPUT
+
+
+test_constant_uses_baseline (test_model.ModelTests.test_constant_uses_baseline) ... ok
+test_http_forecast (test_model.ModelTests.test_http_forecast) ... ok
+test_invalid_payloads (test_model.ModelTests.test_invalid_payloads) ... ok
+test_no_history (test_model.ModelTests.test_no_history) ... ok
+test_stockout_omitted (test_model.ModelTests.test_stockout_omitted) ... ok
+test_uses_past_only (test_model.ModelTests.test_uses_past_only) ... ok
+test_weekly_pattern (test_model.ModelTests.test_weekly_pattern) ... ok
+test_zero_denominator (test_model.ModelTests.test_zero_denominator) ... ok
+test_expired_lot_skipped (test_model.PolicyTests.test_expired_lot_skipped) ... ok
+test_paired_demand_and_conservation (test_model.PolicyTests.test_paired_demand_and_conservation) ... ok
+test_projection_honors_expiry (test_model.PolicyTests.test_projection_honors_expiry) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.658s
+
+OK
+
+
+▶ HTTP integration · MongoDB
+  ✔ Unauthenticated or incorrect login fails (61.749403ms)
+  ✔ Staff receipt appears once in manager inventory (42.484656ms)
+  ✔ Manager-only pricing, ordering, disposal and export (41.477594ms)
+  ✔ Only one of eight concurrent last-stock purchases succeeds (48.696985ms)
+  ✔ Order cancellation and CSV formula neutralization (29.273738ms)
+  ✔ Logout invalidates session (5.770049ms)
+✔ HTTP integration · MongoDB (1101.348876ms)
+✔ File demo survives restart (310.892604ms)
+✔ Flask to Express forecasting (1278.102473ms)
+✔ 100 packets, 5 days, 12 per day (16.774383ms)
+✔ ₹39 minus 5% falls below ₹38 cost (0.713387ms)
+✔ First blocked day starts at Indian midnight (19.571187ms)
+✔ Date parsing rejects impossible or unverified dates (0.640068ms)
+✔ FEFO crosses two lots and respects a chosen lot (1.610235ms)
+✔ A physical lot cannot borrow units from another lot (0.415716ms)
+✔ Fractional kg stored in grams and charged in paise (0.862228ms)
+✔ Request replay is idempotent and collisions are rejected (0.807316ms)
+✔ Price changes require manager and invalidate old quotes (0.606669ms)
+✔ Disposal is separate from sales and cannot exceed stock (3.640394ms)
+✔ Open order covers shortages and can only be received once (0.750442ms)
+✔ No double counting of demand between lots or after a sale (0.49906ms)
+✔ New or censored products get date-only alerts (0.59396ms)
+✔ Stockout flag is retained on zero stock days (0.463727ms)
+✔ ML outage switches to local moving average (20.860066ms)
+✔ Unseen barcode creates a new SKU with 19,000 pieces and no artificial history (16.312859ms)
+✔ Long expiry uses the forecast once then extends at the last seven in-stock days’ mean (37.262214ms)
+✔ Long range, expired and overlapping lots never double count demand or apply a new forecast to earlier lots (1.318063ms)
+✔ A missing product, unrelated batch, changed label, expired or empty batch cannot sell (1.873887ms)
+✔ Review and cancel do nothing. Confirm and retry take three from only the scanned batch (0.676743ms)
+✔ A stale cart never commits the first item alone. A confirmed cart retries once (1.079029ms)
+✔ Live-style MongoDB restart, sign-out, cross-account refresh, cart and receipt total (999.200697ms)
+✔ An empty web selection uses FEFO only without a printed label (0.901916ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3158.86315
+
+
+PASS Manager sign-in and stock overview
+PASS Demand allocated once across milk batches
+PASS Below-cost markdown rejected and expired lot written off
+PASS Loose stock, manager markdown, quote confirmation and sale
+PASS Plan and receive new order
+PASS FEFO checkout spanning two verified lots
+PASS Three CSV downloads
+PASS 390×844 browser layout, navigation and staff restrictions
+PASS Dart client: 1.25 kg received, 0.50 kg sold, retry deduplicated, 750 g left.
+PASS Refresh shows Dart client lot in React
+PASS No uncaught page exceptions
+PASS 360px browser, 132 selling days, scenario 0/100/150 pieces, no changes to stock or sales.
+PASS One receipt with two sale lines counts as one checkout and ₹40.00 revenue.
+
+STANDALONE BUNDLE
+ExpiryGuard · File · http://127.0.0.1:46587
+Isolated sample check. PASS  EGDEMO01 / EG271   1.25 kg in, 0.50 kg sold for INR 25, 0.75 kg left.
+PASS · Standalone demo home, login, forecast, checkout, duplicate retry and persisted quantity.
